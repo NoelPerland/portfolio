@@ -87,6 +87,7 @@ try {
           assert.equal(await project.locator('h3').textContent(), title);
           await project.locator('img').scrollIntoViewIfNeeded();
           await project.locator('img').evaluate(image => image.decode());
+          assert(await project.evaluate(el => el.querySelector('.project-info').getBoundingClientRect().bottom <= el.querySelector('img').getBoundingClientRect().top + 1), 'Project text stays above the image');
           assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), title + ' fits');
           await next.click();
         }
@@ -134,11 +135,43 @@ try {
     await systemPage.goto(base+'/work/gamepulse');
     assert.equal(await systemPage.locator('html').getAttribute('data-theme'),'dark','Theme survives navigation to build notes');
     await system.close();
+    const carousel = await browser.newPage({viewport:{width:1366,height:768}});
+    await carousel.clock.install();
+    await carousel.goto(base);
+    await carousel.locator('#work').scrollIntoViewIfNeeded();
+    await carousel.getByRole('button',{name:'Pause slideshow'}).waitFor();
+    await carousel.clock.runFor(7200);
+    assert.equal(await carousel.locator('.work:visible h3').textContent(),'GamePulse','Idle carousel advances');
+    await carousel.getByRole('button',{name:'Pause slideshow'}).click();
+    await carousel.mouse.move(2, 2);
+    await carousel.clock.fastForward(8000);
+    assert.equal(await carousel.locator('.work:visible h3').textContent(),'GamePulse','Pause stops autoplay');
+    await carousel.getByRole('button',{name:'Play slideshow'}).click();
+    await carousel.mouse.move(2, 2);
+    await carousel.clock.runFor(7200);
+    assert.equal(await carousel.locator('.work:visible h3').textContent(),'Minute to Action','Play resumes autoplay');
+    await carousel.close();
+    const touchPage = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+    await touchPage.goto(base);
+    await touchPage.getByRole('button',{name:'Next project'}).waitFor();
+    const touch = await touchPage.context().newCDPSession(touchPage);
+    const preview = touchPage.locator('.work:visible img');
+    await preview.scrollIntoViewIfNeeded();
+    const bounds = await preview.boundingBox();
+    const y = Math.round(bounds.y + bounds.height / 2);
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:280,y}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:170,y}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await touchPage.locator('.work:visible').getByRole('heading',{name:'GamePulse'}).waitFor();
+    await touchPage.close();
+
     await home.emulateMedia({reducedMotion:'reduce'});await home.goto(base);
+    await home.getByRole('button',{name:'Next project'}).waitFor();
+    assert.equal(await home.getByRole('button',{name:'Pause slideshow'}).count(),0,'Reduced motion disables automatic playback');
     assert.equal(await home.locator('html').evaluate(el=>getComputedStyle(el).scrollBehavior),'auto');
     assert.deepEqual(homeErrors,[]);assert.deepEqual(externalFonts,[],'Fonts are served from the portfolio');
     await home.close();
-    console.log('PASS: five viewport sizes, both themes, all projects and skills, keyboard navigation, CV, build notes, disabled storage, theme before hydration, reduced motion, and no-JavaScript content.');
+    console.log('PASS: five viewport sizes, both themes, all projects and skills, autoplay, pause, touch swipe, keyboard navigation, CV, build notes, disabled storage, theme before hydration, reduced motion, and no-JavaScript content.');
   }
   const page = await browser.newPage();
   const errors = [];
