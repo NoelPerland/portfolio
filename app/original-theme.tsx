@@ -42,5 +42,35 @@ export default function OriginalTheme() {
       toggle?.removeEventListener("click", changeTheme);
     };
   }, []);
+  useEffect(() => {
+    const controls = document.querySelector<HTMLElement>(".carousel-controls");
+    const previous = controls?.querySelector("button:first-child");
+    const next = controls?.querySelector("button:last-child");
+    const projects = [...document.querySelectorAll<HTMLElement>("#featured-work .work")];
+    const status = document.getElementById("project-status");
+    if (!controls || !previous || !next || !status || projects.length < 2) return;
+
+    let current = 0;
+    projects.slice(1).forEach(project => { project.hidden = true; });
+    controls.hidden = false;
+
+    const move = (direction: number) => {
+      projects[current].hidden = true;
+      current = (current + direction + projects.length) % projects.length;
+      projects[current].hidden = false;
+      status.textContent = projects[current].querySelector("h3")?.textContent ?? "";
+    };
+    const goBack = () => move(-1);
+    const goForward = () => move(1);
+    previous.addEventListener("click", goBack);
+    next.addEventListener("click", goForward);
+    return () => {
+      previous.removeEventListener("click", goBack);
+      next.removeEventListener("click", goForward);
+      projects.forEach(project => { project.hidden = false; });
+      controls.hidden = true;
+      status.textContent = "";
+    };
+  }, []);
   return null;
 }

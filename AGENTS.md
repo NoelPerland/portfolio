@@ -3,7 +3,7 @@
 Read README.md first. This repository is Noel's portfolio, not the home of every featured product.
 
 ## Preserve the current design
-- The portfolio uses a print-inspired plum and lavender exhibition identity, separate from the six apps. Keep six curated projects with verified live/source links: Anime Compass, GamePulse, Minute to Action, Reply Desk, GameHub, Calorie Tracker. All projects are visible; no carousel or ornamental numbering.
+- The portfolio uses a print-inspired plum and lavender exhibition identity, separate from the six apps. Keep six curated projects with verified live/source links: Anime Compass, GamePulse, Minute to Action, Reply Desk, GameHub, Calorie Tracker. Use the simple project carousel without ornamental numbering.
 - Homepage: `app/page.tsx`, static trusted `app/home-markup.ts`, scoped `app/exhibition.css`, theme interaction `app/original-theme.tsx`.
 - Keep portrait, CV, experience, skills and contact details. Update Work cards when a product has a verified public deployment. GamePulse's public Vercel site is a read-only synthetic-data demo; live ingestion remains in its source/local server.
 - The two new AI products live in separate repositories linked in README. Games live behind one Game Hub card.

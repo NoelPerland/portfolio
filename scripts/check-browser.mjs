@@ -50,9 +50,10 @@ try {
       await home.setViewportSize({width,height});
       await home.goto(base);
       assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
-      assert.equal(await home.locator('.work:visible').count(),6);
-      assert.equal(await home.locator('.work').nth(1).getByRole('link',{name:'Live demo'}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
-      assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes'}).getAttribute('href'),'/work/calorie-tracker');
+      await home.getByRole('button',{name:'Next project'}).waitFor();
+      assert.equal(await home.locator('.work:visible').count(),1);
+      assert.equal(await home.locator('.work').nth(1).getByRole('link',{name:'Live demo',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
+      assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes',includeHidden:true}).getAttribute('href'),'/work/calorie-tracker');
       assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
       assert.equal(await home.locator('.skill-row:visible').count(),3);
       assert.equal(await home.locator('.skill-number,[data-slide],[data-skill]').count(),0);
@@ -80,10 +81,21 @@ try {
           if (theme === 'dark') assert(surface.bg < .08, `${surface.selector} stays dark instead of inverting to white`);
         }
         assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal page overflow');
-        for (const img of await home.locator('.work img').all()) {
-          await img.scrollIntoViewIfNeeded();
-          await img.evaluate(image => image.decode());
+        const next = home.getByRole('button',{name:'Next project'});
+        for (const title of ['Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']) {
+          const project = home.locator('.work:visible');
+          assert.equal(await project.locator('h3').textContent(), title);
+          await project.locator('img').scrollIntoViewIfNeeded();
+          await project.locator('img').evaluate(image => image.decode());
+          assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), title + ' fits');
+          await next.click();
         }
+        assert.equal(await home.locator('.work:visible h3').textContent(),'Anime Compass');
+        const previous = home.getByRole('button',{name:'Previous project'});
+        await previous.press('Enter');
+        assert.equal(await home.locator('.work:visible h3').textContent(),'Calorie Tracker');
+        assert.equal(await home.locator('#project-status').textContent(),'Calorie Tracker');
+        await next.press('Enter');
 
       }
     }
