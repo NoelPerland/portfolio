@@ -49,9 +49,13 @@ try {
     for (const [width, height] of [[1366,768],[1920,1080],[390,844],[360,640],[844,390]]) {
       await home.setViewportSize({width,height});
       await home.goto(base);
-      assert.deepEqual(await home.locator('.project-index button').allTextContents(), ['Forma Studio','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
-      await home.locator('.project-index button').nth(3).click();
-      assert.equal(await home.locator('.work:not([hidden]) .project-preview-link').getAttribute('href'), 'https://support-desk-ai-gules.vercel.app/');
+      assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
+      assert.equal(await home.locator('.work:visible').count(),6);
+      assert.equal(await home.locator('.work').nth(1).getByRole('link',{name:'Live demo'}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
+      assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes'}).getAttribute('href'),'/work/calorie-tracker');
+      assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
+      assert.equal(await home.locator('.skill-row:visible').count(),3);
+      assert.equal(await home.locator('.skill-number,[data-slide],[data-skill]').count(),0);
       await home.locator('.theme-toggle').click();
       await home.reload();
       assert.equal(await home.locator('html').getAttribute('data-theme'), 'dark', 'Saved theme survives reload');
@@ -65,7 +69,7 @@ try {
             const rgb = color.match(/[\d.]+/g).slice(0,3).map(Number).map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
             return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
           };
-          return ['.site-nav','.hero','.portfolio-about','.skills-section','.skills-carousel','footer'].map(selector => {
+          return ['.site-nav','.hero','.portfolio-about','.skills-section','footer'].map(selector => {
             const style = getComputedStyle(document.querySelector('.original-portfolio ' + selector));
             const bg = luminance(style.backgroundColor), fg = luminance(style.color);
             return {selector, bg, contrast:(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)};
@@ -76,23 +80,11 @@ try {
           if (theme === 'dark') assert(surface.bg < .08, `${surface.selector} stays dark instead of inverting to white`);
         }
         assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal page overflow');
-        for (let i=0;i<6;i++) {
-          await home.locator('.project-index button').nth(i).click();
-          const slide=home.locator('.work:not([hidden])');
-          assert.equal(await slide.count(),1);
-          await slide.locator('img').evaluate(img => img.decode());
-          assert.equal(await home.locator('.project-index button').nth(i).getAttribute('aria-current'),'true');
+        for (const img of await home.locator('.work img').all()) {
+          await img.scrollIntoViewIfNeeded();
+          await img.evaluate(image => image.decode());
         }
-        await home.getByRole('button',{name:'Next project',exact:true}).click();
-        assert.equal(await home.locator('.project-index button').first().getAttribute('aria-current'),'true','Gallery wraps');
-        await home.locator('.project-index button').first().focus();
-        await home.keyboard.press('ArrowLeft');
-        assert.equal(await home.locator('.project-index button').last().getAttribute('aria-current'),'true','Keyboard navigation wraps');
-        for(let i=0;i<3;i++) {
-          await home.locator('.skills-index button').nth(i).click();
-          assert.equal(await home.locator('.skill-slide:not([hidden])').count(),1);
-          assert.equal(await home.locator('.skills-index button[aria-current]').count(),1);
-        }
+
       }
     }
     await home.goto(base);
@@ -102,16 +94,16 @@ try {
     assert.equal(await home.locator(':focus').getAttribute('id'),'main-content');
     const cv=await home.request.get(base+'/noel-perland-cv.pdf');
     assert(cv.ok());assert((await cv.body()).subarray(0,4).toString()==='%PDF');
-    for(const path of ['/work/studio-booking','/work/minute-to-action','/work/game-hub','/work/reply-desk']) {
+    for(const path of ['/work/calorie-tracker','/work/gamepulse','/work/studio-booking','/work/minute-to-action','/work/game-hub','/work/reply-desk']) {
       const response=await home.goto(base+path);assert.equal(response.status(),200);
       await home.getByRole('heading',{name:'Engineering decisions'}).waitFor();
       await home.getByRole('link',{name:'All work',exact:false}).click();
-      await home.locator('.project-index').waitFor();
+      await home.locator('.works').waitFor();
     }
     const noJs=await browser.newContext({javaScriptEnabled:false});
     const fallback=await noJs.newPage();await fallback.goto(base);
     assert.equal(await fallback.locator('.work:visible').count(),6,'Every project is readable without JavaScript');
-    assert.equal(await fallback.locator('.skill-slide:visible').count(),3);
+    assert.equal(await fallback.locator('.skill-row:visible').count(),3);
     await noJs.close();
     const blocked=await browser.newContext();await blocked.addInitScript(()=>{Storage.prototype.getItem=()=>{throw new Error('Storage disabled')};Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});
     const storagePage=await blocked.newPage();await storagePage.goto(base);await storagePage.locator('.theme-toggle').click();assert.equal(await storagePage.locator('html').getAttribute('data-theme'),'dark');await blocked.close();
@@ -134,7 +126,7 @@ try {
     assert.equal(await home.locator('html').evaluate(el=>getComputedStyle(el).scrollBehavior),'auto');
     assert.deepEqual(homeErrors,[]);assert.deepEqual(externalFonts,[],'Fonts are served from the portfolio');
     await home.close();
-    console.log('PASS: five viewport sizes, both themes, all project/skill slides, keyboard navigation, CV, build notes, disabled storage, theme before hydration, reduced motion, and no-JavaScript content.');
+    console.log('PASS: five viewport sizes, both themes, all projects and skills, keyboard navigation, CV, build notes, disabled storage, theme before hydration, reduced motion, and no-JavaScript content.');
   }
   const page = await browser.newPage();
   const errors = [];

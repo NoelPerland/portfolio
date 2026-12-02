@@ -9,7 +9,7 @@ const heading = Manrope({ subsets: ["latin"], variable: "--font-heading", displa
 export const metadata: Metadata = {
   title: "Noel Perland — Full-stack developer",
   description:
-    "Noel Perland is a full-stack developer in Stockholm. Explore six projects spanning booking systems, game telemetry, AI workflows, browser games, and health tracking.",
+    "Noel Perland is a full-stack developer in Stockholm. Explore six projects spanning anime discovery, game telemetry, AI workflows, browser games, and health tracking.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

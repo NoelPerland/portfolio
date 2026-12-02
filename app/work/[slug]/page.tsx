@@ -4,6 +4,15 @@ import OriginalTheme from "../../original-theme";
 import "../../exhibition.css";
 
 const projects = {
+  "calorie-tracker": {
+    title: "Calorie Tracker",
+    goal: "Keep meal logging and strength training close at hand on a phone.",
+    architecture: "React and TypeScript provide the mobile interface, built with Vite and hosted on GitHub Pages. Guest meals and workouts stay in browser storage. Supabase Auth, Postgres and Realtime support signed-in records across devices.",
+    decision: "Guest and account data remain separate. Row-level policies restrict meals, workouts and body-weight records to their owner. Photo analysis runs server-side; ChatGPT logging uses the signed-in user's access token. Nutrition and training values stay editable.",
+    evidence: "The source includes owner-scoped database policies, guest storage, workout logging, barcode lookup and ChatGPT integration. Photo estimates need review. Signed-in integrations and physical iPhone behavior have not been reverified in this portfolio update; clearing browser storage removes guest logs.",
+    live: "https://noelperland.github.io/calorie-tracker/",
+    code: "https://github.com/NoelPerland/calorie-tracker",
+  },
   "studio-booking": {
     title: "Forma Studio",
     goal: "Make appointment booking clear, while keeping the schedule consistent when customers book at the same time.",
