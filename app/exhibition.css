@@ -68,8 +68,6 @@ html[data-theme="dark"] .original-portfolio .sun-icon{display:block}
 .original-portfolio .project-preview-link:focus-visible{outline-offset:3px}
 .original-portfolio .project-stage img,.original-portfolio .about-photo img{display:block;width:100%;border-radius:18px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}
 .original-portfolio .project-stage img{height:100%;object-fit:cover}
-.original-portfolio .portrait-preview{background:#243c35;border-radius:18px}
-.original-portfolio .portrait-preview img{object-fit:contain}
 .original-portfolio .project-info{display:flex;justify-content:space-between;align-items:end;gap:10px 24px;padding-bottom:18px}
 .original-portfolio .project-info h3{margin:0 0 10px;font-size:clamp(25px,2.4vw,36px);font-weight:600;line-height:1.05;letter-spacing:-.03em}
 .original-portfolio .project-summary{margin:0;max-width:62ch;font-size:clamp(16px,1.4vw,19px);line-height:1.4}
@@ -156,7 +154,7 @@ html:has(.original-portfolio){scrollbar-color:#897393 #21182c}
 .original-portfolio .skill-row p:not(.skill-tools){max-width:65ch;color:var(--muted);margin:0}
 .original-portfolio .hero-position{margin:24px 0 0}
 @media(max-width:820px){.original-portfolio .project-info{display:block}.original-portfolio .skill-row{display:block}.original-portfolio .skill-row h3{margin-bottom:10px}}
-@media(max-width:600px){.original-portfolio .work-heading h2{font-size:clamp(25px,6.65vw,32px)}.original-portfolio .carousel-controls{gap:2px}.original-portfolio .project-info{padding-bottom:12px}.original-portfolio .project-links{gap:0 12px;margin-top:3px;font-size:15px}.original-portfolio .project-stage img,.original-portfolio .about-photo img,.original-portfolio .portrait-preview{border-radius:14px}}
+@media(max-width:600px){.original-portfolio .work-heading h2{font-size:clamp(25px,6.65vw,32px)}.original-portfolio .carousel-controls{gap:2px}.original-portfolio .project-info{padding-bottom:12px}.original-portfolio .project-links{gap:0 12px;margin-top:3px;font-size:15px}.original-portfolio .project-stage img,.original-portfolio .about-photo img{border-radius:14px}}
 
 .original-portfolio .orbit-toggle {
   display:grid;

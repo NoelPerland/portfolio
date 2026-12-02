@@ -1,10 +1,10 @@
 const projects = [
   { name: "Anime Compass", image: "/anime-compass.png", width: 1440, height: 900, alt: "Anime Compass discovery homepage with a row of anime posters", summary: "Find your next anime, guided by your mood.", live: "https://anime-compass-nov15-lenovo.noel-perland.chatgpt.site/" },
-  { name: "GamePulse", image: "/gamepulse.png", width: 1440, height: 900, alt: "GamePulse homepage showcasing Sunset Shell Run, Hearthline 3D and Neon Invader", summary: "Explore player sessions and progression in a live demo powered by synthetic data.", live: "https://gamepulse-noel.vercel.app/", source: "https://github.com/NoelPerland/gamepulse", notes: "/work/gamepulse" },
+  { name: "GamePulse", image: "/gamepulse.png", width: 1440, height: 900, alt: "GamePulse homepage showcasing Sunset Shell Run, Hearthline 3D and Neon Invader", summary: "Browse games and explore player sessions and progression in a synthetic telemetry demo.", live: "https://gamepulse-noel.vercel.app/", source: "https://github.com/NoelPerland/gamepulse", notes: "/work/gamepulse" },
   { name: "Minute to Action", image: "/minute-to-action.png", width: 1440, height: 900, alt: "Minute to Action homepage showing meeting notes beside an editable-output example", summary: "Rough meeting notes become decisions, owners, and next steps you can edit.", live: "https://minute-to-action.vercel.app/", source: "https://github.com/NoelPerland/minute-to-action", notes: "/work/minute-to-action" },
   { name: "Reply Desk", image: "/reply-desk.png", width: 1440, height: 900, alt: "Reply Desk landing page showing support triage and reply preview", summary: "Turn a support request into a reviewed reply and a trackable next step.", live: "https://support-desk-ai-gules.vercel.app/", source: "https://github.com/NoelPerland/support-desk-ai", notes: "/work/reply-desk" },
-  { name: "GameHub", image: "/game-hub.png", width: 1440, height: 900, alt: "Noel's Game Hub arcade landing page", summary: "Nine original games gathered in one browser arcade.", live: "https://noelperland.github.io/noels-game-hub/", source: "https://github.com/NoelPerland/noels-game-hub", notes: "/work/game-hub" },
-  { name: "Calorie Tracker", image: "/calorie-tracker.png", width: 1120, height: 820, alt: "Calorie Tracker mobile nutrition and workout screens", summary: "Log meals and sets from a phone, then review nutrition and training history.", live: "https://noelperland.github.io/calorie-tracker/", source: "https://github.com/NoelPerland/calorie-tracker", notes: "/work/calorie-tracker" },
+  { name: "GameHub", image: "/game-hub.png", width: 1440, height: 900, alt: "Noel's Game Hub arcade landing page", summary: "Play original browser games, from quick arcade runs to strategy and survival.", live: "https://noelperland.github.io/noels-game-hub/", source: "https://github.com/NoelPerland/noels-game-hub", notes: "/work/game-hub" },
+  { name: "Calorie Tracker", image: "/calorie-tracker.png", width: 1440, height: 900, alt: "Calorie Tracker nutrition and workout screens framed in two phones", summary: "Log meals and sets from a phone, then review nutrition and training history.", live: "https://noelperland.github.io/calorie-tracker/", source: "https://github.com/NoelPerland/calorie-tracker", notes: "/work/calorie-tracker" },
 ] as const;
 
 const icon = (path: string, className = "") =>
@@ -48,7 +48,7 @@ ${projects.map((project, index) => {
         ${"notes" in project ? `<a href="${project.notes}">Build notes ${notebook}</a>` : ""}
       </div>
     </div>
-    <div class="project-stage${project.image === "/calorie-tracker.png" ? " portrait-preview" : ""}">
+    <div class="project-stage">
       <a class="project-preview-link" href="${project.live}" target="_blank" rel="noreferrer" aria-label="Open ${project.name} website">
         <img src="${fullImage}" srcset="${smallImage} 640w, ${fullImage} ${project.width}w" sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1080px) 90vw, 960px" width="${project.width}" height="${project.height}" alt="${project.alt}" decoding="async" loading="${index ? "lazy" : "eager"}">
       </a>
