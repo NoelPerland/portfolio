@@ -49,6 +49,7 @@ export default function OriginalTheme() {
     const previous = controls?.querySelector("[data-previous]");
     const next = controls?.querySelector("[data-next]");
     const rotation = controls?.querySelector<HTMLButtonElement>("[data-rotation]");
+    const dots = [...(controls?.querySelectorAll<HTMLButtonElement>(".slide-indicators button") ?? [])];
     const projects = [...(gallery?.querySelectorAll<HTMLElement>(".work") ?? [])];
     const status = document.getElementById("project-status");
     if (!work || !gallery || !controls || !previous || !next || !rotation || !status || projects.length < 2) return;
@@ -62,24 +63,49 @@ export default function OriginalTheme() {
     let inView = false;
     let timer: number | undefined;
     let active = true;
-    let animation: Animation | undefined;
+    let settleSlide: (() => void) | undefined;
     let touch: Touch | undefined;
     projects.slice(1).forEach(project => { project.hidden = true; });
     controls.hidden = false;
 
-    const move = (direction: number, announce = false) => {
-      animation?.cancel();
-      projects[current].hidden = true;
-      current = (current + direction + projects.length) % projects.length;
-      const project = projects[current];
-      project.hidden = false;
-      if (!motion.matches) {
-        animation = project.animate(
-          [{ opacity: 0.25, transform: `translateX(${direction * 36}px)` }, { opacity: 1, transform: "none" }],
-          { duration: 460, easing: "cubic-bezier(.22, 1, .36, 1)" },
+    const move = (target: number, direction: number, announce = false) => {
+      if (target === current) return;
+      settleSlide?.();
+      const outgoing = projects[current];
+      const incoming = projects[target];
+      dots[current]?.removeAttribute("aria-current");
+      current = target;
+      dots[current]?.setAttribute("aria-current", "true");
+      incoming.hidden = false;
+
+      if (motion.matches) {
+        outgoing.hidden = true;
+      } else {
+        outgoing.inert = true;
+        const timing = { duration: 620, easing: "cubic-bezier(.33, .85, .3, 1)" };
+        const exit = outgoing.animate(
+          [{ transform: "translateX(0)" }, { transform: `translateX(${-direction * 103}%)` }],
+          timing,
         );
+        const enter = incoming.animate(
+          [{ transform: `translateX(${direction * 103}%)` }, { transform: "translateX(0)" }],
+          timing,
+        );
+        settleSlide = () => {
+          outgoing.hidden = true;
+          outgoing.inert = false;
+          exit.cancel();
+          enter.cancel();
+          settleSlide = undefined;
+        };
+        enter.onfinish = settleSlide;
       }
-      if (announce) status.textContent = project.querySelector("h3")?.textContent ?? "";
+
+      if (announce) status.textContent = incoming.querySelector("h3")?.textContent ?? "";
+    };
+
+    const advance = (direction: number, announce = false) => {
+      move((current + direction + projects.length) % projects.length, direction, announce);
     };
 
     const schedule = () => {
@@ -88,7 +114,7 @@ export default function OriginalTheme() {
       if (hover.matches && work.matches(":hover")) return;
       if (work.contains(document.activeElement) && document.activeElement !== rotation) return;
       timer = window.setTimeout(() => {
-        move(1);
+        if (!document.documentElement.classList.contains("orbit-active")) advance(1);
         schedule();
       }, 7000);
     };
@@ -104,15 +130,21 @@ export default function OriginalTheme() {
       rotation.title = label;
       rotation.toggleAttribute("data-paused", paused);
       rotation.hidden = motion.matches;
-      if (motion.matches) animation?.cancel();
+      if (motion.matches) settleSlide?.();
       schedule();
     };
     const step = (direction: number) => {
-      move(direction, true);
+      advance(direction, true);
       schedule();
     };
     previous.addEventListener("click", () => step(-1), options);
     next.addEventListener("click", () => step(1), options);
+    dots.forEach((dot, index) => {
+      dot.addEventListener("click", () => {
+        move(index, index > current ? 1 : -1, true);
+        schedule();
+      }, options);
+    });
     rotation.addEventListener("click", () => {
       paused = !paused;
       syncRotation();
@@ -135,7 +167,7 @@ export default function OriginalTheme() {
         const dy = end.clientY - touch.clientY;
         if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
           if (event.cancelable) event.preventDefault();
-          move(dx < 0 ? 1 : -1, true);
+          advance(dx < 0 ? 1 : -1, true);
         }
       }
       touch = undefined;
@@ -152,9 +184,61 @@ export default function OriginalTheme() {
       listeners.abort();
       observer.disconnect();
       window.clearTimeout(timer);
-      animation?.cancel();
+      settleSlide?.();
       projects.forEach(project => { project.hidden = false; });
+      dots[current]?.removeAttribute("aria-current");
+      dots[0]?.setAttribute("aria-current", "true");
       controls.hidden = true;
+      status.textContent = "";
+    };
+  }, []);
+  useEffect(() => {
+    const page = document.querySelector<HTMLElement>(".original-portfolio");
+    const launch = page?.querySelector<HTMLButtonElement>(".orbit-toggle");
+    const scene = document.getElementById("orbit-scene");
+    const status = document.getElementById("orbit-status");
+    if (!page || !launch || !scene || !status) return;
+
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+    let launchScroll: number | undefined;
+    const finish = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+      page.classList.remove("in-orbit");
+      page.style.removeProperty("--orbit-origin");
+      if (launchScroll !== undefined) window.scrollTo({ top: launchScroll, behavior: "instant" });
+      launchScroll = undefined;
+      document.documentElement.classList.remove("orbit-active");
+      scene.hidden = true;
+      status.textContent = "";
+      launch.removeAttribute("aria-disabled");
+    };
+    const fly = () => {
+      if (timer !== undefined) return;
+      status.textContent = "";
+      if (motion.matches) {
+        status.textContent = "Back on Earth.";
+        timer = window.setTimeout(finish, 1000);
+        return;
+      }
+      launchScroll = window.scrollY;
+      page.style.setProperty("--orbit-origin", `${window.innerHeight / 2 - page.getBoundingClientRect().top}px`);
+      document.documentElement.classList.add("orbit-active");
+      page.classList.add("in-orbit");
+      scene.hidden = false;
+      launch.setAttribute("aria-disabled", "true");
+      timer = window.setTimeout(finish, 1700);
+    };
+
+    launch.hidden = false;
+    launch.addEventListener("click", fly);
+    motion.addEventListener("change", finish);
+    return () => {
+      launch.removeEventListener("click", fly);
+      motion.removeEventListener("change", finish);
+      finish();
+      launch.hidden = true;
       status.textContent = "";
     };
   }, []);

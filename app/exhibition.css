@@ -17,7 +17,7 @@ html:has(.original-portfolio){scroll-behavior:smooth}
 .original-portfolio .nav-links{display:flex;gap:clamp(18px,2.5vw,42px)}
 .original-portfolio .nav-links a{font-size:15px;font-weight:600;transition:color .2s}
 .original-portfolio .nav-links a:hover{color:var(--electric)}
-.original-portfolio .nav-actions{justify-self:end}
+.original-portfolio .nav-actions{display:flex;align-items:center;gap:4px;justify-self:end}
 .original-portfolio .theme-toggle{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:inherit;transition:background .2s,color .2s}
 .original-portfolio .theme-toggle:hover{background:var(--electric);color:#21182c}
 .original-portfolio .sun-icon{display:none}
@@ -37,7 +37,6 @@ html[data-theme="dark"] .original-portfolio .sun-icon{display:block}
 .original-portfolio .hero-actions a{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:12px 16px;border:1px solid var(--ink);font-size:15px;font-weight:700;transition:transform .25s,background .25s,color .25s}
 .original-portfolio .hero-actions a:first-child{background:var(--ink);color:var(--bg)}
 .original-portfolio .hero-actions a:hover{text-decoration:underline;text-underline-offset:4px}
-.original-portfolio .hero-actions a:nth-child(2){border-color:transparent}
 
 .original-portfolio .work-section{padding:clamp(65px,7vw,90px) 0 75px;scroll-margin-top:0}
 .original-portfolio .section-heading{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:40px}
@@ -45,14 +44,21 @@ html[data-theme="dark"] .original-portfolio .sun-icon{display:block}
 .original-portfolio .section-heading h2{max-width:1000px;margin:0;font-family:var(--font-reading),Arial,sans-serif;font-size:clamp(31px,3.2vw,52px);font-weight:600;line-height:1.03;letter-spacing:-.03em;text-transform:none}
 .original-portfolio .work-section>.wrap{max-width:1080px}
 .original-portfolio .work-heading{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:32px}
-.original-portfolio .carousel-controls{display:flex;gap:6px;flex-shrink:0}
+.original-portfolio .carousel-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .original-portfolio .carousel-controls[hidden],.original-portfolio .carousel-controls button[hidden],.original-portfolio .work[hidden]{display:none}
 .original-portfolio .carousel-controls button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--paper);color:var(--ink)}
 .original-portfolio .carousel-controls button:hover{background:var(--ink);color:var(--bg)}
 .original-portfolio .carousel-controls .play-icon,.original-portfolio [data-paused] .pause-icon{display:none}
 .original-portfolio [data-paused] .play-icon{display:block}
-.original-portfolio .works{display:grid;gap:48px;overflow:clip;overflow-clip-margin:7px;touch-action:pan-y pinch-zoom}
+.original-portfolio .works{position:relative;display:grid;gap:48px;overflow:clip;overflow-clip-margin:7px;touch-action:pan-y pinch-zoom}
 .original-portfolio .work{min-width:0}
+.original-portfolio .work[inert]{position:absolute;inset:0 0 auto;pointer-events:none}
+.original-portfolio .slide-indicators{display:flex;margin-left:6px}
+.original-portfolio .slide-indicators button{width:24px;height:32px;background:transparent;color:var(--muted)}
+.original-portfolio .slide-indicators button::before{content:"";width:7px;height:7px;border-radius:8px;background:currentColor;transition:width .2s,background .2s}
+.original-portfolio .slide-indicators button[aria-current]{color:var(--ink)}
+.original-portfolio .slide-indicators button[aria-current]::before{width:16px}
+.original-portfolio .slide-indicators button:focus-visible{outline-offset:0}
 .original-portfolio .project-stage{aspect-ratio:8/5}
 .original-portfolio .project-preview-link{display:block;width:100%;height:100%}
 .original-portfolio .project-preview-link:focus-visible{outline-offset:3px}
@@ -63,8 +69,8 @@ html[data-theme="dark"] .original-portfolio .sun-icon{display:block}
 .original-portfolio .project-info{display:flex;justify-content:space-between;align-items:end;gap:10px 24px;padding-bottom:18px}
 .original-portfolio .project-info h3{margin:0 0 10px;font-size:clamp(25px,2.4vw,36px);font-weight:600;line-height:1.05;letter-spacing:-.03em}
 .original-portfolio .project-summary{margin:0;max-width:62ch;font-size:clamp(16px,1.4vw,19px);line-height:1.4}
-.original-portfolio .project-links{display:flex;flex-wrap:wrap;gap:0 16px;margin:0;font-size:16px;font-weight:600}
-.original-portfolio .project-links a{display:inline-flex;align-items:center;gap:5px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.original-portfolio .project-links{display:flex;flex-wrap:nowrap;flex-shrink:0;gap:0 16px;margin:0;font-size:16px;font-weight:600}
+.original-portfolio .project-links a{display:inline-flex;align-items:center;gap:5px;min-height:44px;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
 .original-portfolio .project-links svg,.original-portfolio .skill-proof svg,.original-portfolio .footer-bottom svg{width:16px;height:16px}
 .original-portfolio .project-links a:hover{text-decoration-thickness:2px}
 .original-portfolio .project-live{font-weight:700}
@@ -128,7 +134,7 @@ html[data-theme="dark"] .original-portfolio .sun-icon{display:block}
   .original-portfolio .contact>a{gap:18px;font-size:clamp(17px,5vw,23px)}
   .original-portfolio .footer-bottom{display:block}.original-portfolio .footer-bottom>div{margin-top:20px}
 }
-@media(max-width:375px){.original-portfolio .hero h1{font-size:50px}.original-portfolio .brand{font-size:13px}.original-portfolio .hero-actions{display:grid}}
+@media(max-width:375px){.original-portfolio .hero h1{font-size:50px}.original-portfolio .brand{font-size:13px}.original-portfolio .project-links{gap:0 9px}.original-portfolio .project-links svg{width:13px;height:13px}}
 @media(prefers-reduced-motion:reduce){html:has(.original-portfolio){scroll-behavior:auto}.original-portfolio *,.original-portfolio *::before,.original-portfolio *::after{animation:none!important;transition:none!important}.original-portfolio .project-stage img{transform:none!important}}
 
 /* Native navigation transitions are optional and honor reduced motion. */
@@ -147,3 +153,96 @@ html:has(.original-portfolio){scrollbar-color:#897393 #21182c}
 .original-portfolio .hero-position{margin:24px 0 0}
 @media(max-width:820px){.original-portfolio .project-info{display:block}.original-portfolio .skill-row{display:block}.original-portfolio .skill-row h3{margin-bottom:10px}}
 @media(max-width:600px){.original-portfolio .section-heading.work-heading{display:flex;gap:8px;margin-bottom:22px}.original-portfolio .work-heading h2{font-size:clamp(25px,6.65vw,32px)}.original-portfolio .carousel-controls{gap:2px}.original-portfolio .project-info{padding-bottom:12px}.original-portfolio .project-links{gap:0 12px;margin-top:3px;font-size:15px}.original-portfolio .project-stage img,.original-portfolio .about-photo img,.original-portfolio .portrait-preview{border-radius:14px}}
+
+.original-portfolio .orbit-toggle {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:var(--electric);
+}
+.original-portfolio .orbit-toggle[hidden],#orbit-scene[hidden]{display:none}
+.original-portfolio .orbit-toggle:hover{background:var(--electric);color:#21182c}
+.original-portfolio .orbit-toggle svg{width:24px;height:24px}
+html.orbit-active{overflow-x:clip;overflow-anchor:none;background:#080817}
+.original-portfolio.in-orbit {
+  transform-origin:50% var(--orbit-origin, 50vh);
+  animation:orbit-flight 1.7s both;
+}
+#orbit-scene {
+  position:fixed;
+  z-index:90;
+  inset:0;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 50% 64%,#202343,#080817 70%);
+  animation:orbit-sky 1.7s both;
+}
+.orbit-stars {
+  position:absolute;
+  inset:-25%;
+  background-image:
+    radial-gradient(1.5px 1.5px at 17px 72px,#fff 90%,transparent),
+    radial-gradient(1px 1px at 66px 11px,#a0caff 90%,transparent),
+    radial-gradient(1.5px 1.5px at 98px 40px,#d8c6ff 90%,transparent),
+    radial-gradient(1px 1px at 115px 83px,#fff 90%,transparent);
+  background-size:127px 137px,173px 111px,139px 191px,189px 107px;
+  animation:orbit-stars 1.7s both;
+}
+.orbit-earth {
+  width:clamp(115px,21vw,250px);
+  aspect-ratio:1;
+  border-radius:50%;
+  background:
+    radial-gradient(ellipse at 25% 19%,#e0f9ffb3 0%,transparent 24%),
+    radial-gradient(ellipse at 28% 42%,#9ddb73 0 7%,transparent 8%),
+    radial-gradient(ellipse at 34% 54%,#72bd65 0 14%,transparent 15%),
+    radial-gradient(ellipse at 46% 68%,#5a9a60 0 10%,transparent 11%),
+    radial-gradient(ellipse at 69% 34%,#83c06a 0 18%,transparent 19%),
+    radial-gradient(ellipse at 74% 69%,#6aa969 0 8%,transparent 9%),
+    radial-gradient(circle at 23% 23%,#95dcff,#2777cd 52%,#102454 85%);
+  box-shadow:inset -18px -18px 35px #0f164b8c,0 0 32px #65b5ff60;
+  animation:orbit-earth 1.7s both;
+}
+.orbit-status:not(:empty) {
+  position:fixed;
+  z-index:90;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:10px 18px;
+  border-radius:24px;
+  background:#21182c;
+  color:#fffaf1;
+}
+@keyframes orbit-flight {
+  0% { transform:perspective(900px) rotateZ(0deg) rotateY(0deg) scale(1);filter:none }
+  19% { transform:perspective(900px) rotateZ(-11deg) rotateY(-27deg) scale(.73);filter:blur(1px) }
+  43% { transform:perspective(900px) rotateZ(138deg) rotateY(44deg) scale(.18);filter:blur(5px) }
+  61% { transform:perspective(900px) rotateZ(282deg) rotateY(26deg) scale(.32);filter:blur(3px) }
+  86% { transform:perspective(900px) rotateZ(365deg) rotateY(0deg) scale(1.02);filter:none }
+  100% { transform:perspective(900px) rotateZ(360deg) rotateY(0deg) scale(1);filter:none }
+}
+@keyframes orbit-sky {
+  0%,100% { opacity:0 }
+  20% { opacity:.62 }
+  35%,63% { opacity:1 }
+  85% { opacity:.05 }
+}
+@keyframes orbit-stars {
+  0% { transform:scale(.62) rotate(-17deg) }
+  100% { transform:scale(1.62) rotate(22deg) }
+}
+@keyframes orbit-earth {
+  0%,20% { transform:translate(24vw,22vh) rotate(-35deg) scale(.12);opacity:0 }
+  53% { transform:translate(0,0) rotate(15deg) scale(1);opacity:1 }
+  83%,100% { transform:translate(-3vw,-5vh) rotate(28deg) scale(4);opacity:0 }
+}
+@media (prefers-reduced-motion:reduce) {
+  #orbit-scene,#orbit-scene *{animation:none}
+}

@@ -4,9 +4,13 @@ import "./exhibition.css";
 
 export default function Home() {
   return <>
-
     <OriginalTheme />
     <noscript><style>{`.original-portfolio .theme-toggle{display:none}`}</style></noscript>
     <div className="original-portfolio" dangerouslySetInnerHTML={{ __html: homeMarkup }} />
+    <div id="orbit-scene" aria-hidden="true" hidden>
+      <div className="orbit-stars" />
+      <div className="orbit-earth" />
+    </div>
+    <div id="orbit-status" className="orbit-status" role="status" />
   </>;
 }

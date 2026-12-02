@@ -11,7 +11,7 @@ const icon = (path: string, className = "") =>
   `<svg class="${className}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
 
 const external = icon("M7 17 17 7M7 7h10v10");
-const download = icon("M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4");
+const rocket = icon("M9 15 5 11l5-3 3-4c2-2 5-2 8-2 0 3 0 6-2 8l-4 3-3 5-3-3Zm0 0-3 3m1-4-3 2m4 2-2 3m10-15h.01M20 15v4m-2-2h4M4 3v4M2 5h4");
 const mail = icon("M3 5h18v14H3zM3 6l9 7 9-7");
 const code = icon("m8 6-6 6 6 6m8-12 6 6-6 6m-2-15-4 18");
 const data = icon("M3 6c0-4 18-4 18 0s-18 4-18 0Zm0 0v12c0 4 18 4 18 0V6M3 12c0 4 18 4 18 0");
@@ -22,16 +22,19 @@ export const homeMarkup = `<a class="skip-link" href="#main-content">Skip to con
 <nav class="site-nav" aria-label="Main navigation"><div class="bar">
   <a class="brand" href="#top" aria-label="Noel Perland, back to top"><span class="brand-mark">NP</span><span>Noel Perland</span></a>
   <div class="nav-links"><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div>
-  <div class="nav-actions"><button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch theme"><svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="moon-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 15.3A8 8 0 0 1 8.7 4a7 7 0 1 0 11.3 11.3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div>
+  <div class="nav-actions"><button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch theme"><svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="moon-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 15.3A8 8 0 0 1 8.7 4a7 7 0 1 0 11.3 11.3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="orbit-toggle" type="button" aria-label="Launch into space" title="Launch into space" hidden>${rocket}</button></div>
 </div></nav>
 <main id="main-content" tabindex="-1">
-<header class="hero" id="top"><div class="wrap"><div class="hero-grid"><div class="hero-main"><h1><span>Noel</span><span>Perland</span></h1><p class="hero-position">Full-Stack Developer</p></div><div class="hero-aside"><p class="hero-role">I build useful software, end to end.</p><p>I build web apps that make it easier for customers to get things done and internal tools that cut manual work. I can take an idea from prototype to production.</p><div class="hero-actions"><a href="#work">Explore the work ${icon("M5 5 19 19M9 19h10V9")}</a><a href="/noel-perland-cv.pdf" download>Download CV ${download}</a></div></div></div></div></header>
+<header class="hero" id="top"><div class="wrap"><div class="hero-grid"><div class="hero-main"><h1><span>Noel</span><span>Perland</span></h1><p class="hero-position">Full-Stack Developer</p></div><div class="hero-aside"><p class="hero-role">I build useful software, end to end.</p><p>I build web apps that make it easier for customers to get things done and internal tools that cut manual work. I can take an idea from prototype to production.</p><div class="hero-actions"><a href="#work">Explore the work ${icon("M5 5 19 19M9 19h10V9")}</a></div></div></div></div></header>
 <section id="work" class="work-section" aria-labelledby="work-title"><div class="wrap"><div class="section-heading work-heading">
   <h2 id="work-title">Selected work.</h2>
   <div class="carousel-controls" role="group" aria-label="Browse projects" hidden>
     <button type="button" data-rotation aria-label="Pause slideshow" title="Pause slideshow" aria-controls="featured-work">${icon("M9 5v14m6-14v14", "pause-icon")}${icon("m8 5 12 7-12 7Z", "play-icon")}</button>
     <button type="button" data-previous aria-label="Previous project" aria-controls="featured-work">${icon("M19 12H5m7-7-7 7 7 7")}</button>
     <button type="button" data-next aria-label="Next project" aria-controls="featured-work">${icon("M5 12h14m-7-7 7 7-7 7")}</button>
+    <div class="slide-indicators" role="group" aria-label="Choose a project">
+      ${projects.map((project, index) => `<button type="button" aria-label="Show ${project.name}" title="${project.name}" aria-controls="featured-work"${index === 0 ? ' aria-current="true"' : ""}></button>`).join("")}
+    </div>
   </div>
 </div>
 <p class="screen-reader-only" role="status" id="project-status"></p>
@@ -43,7 +46,7 @@ ${projects.map((project, index) => {
     <div class="project-info">
       <div><h3 id="project-${index}">${project.name}</h3><p class="project-summary">${project.summary}</p></div>
       <div class="project-links">
-        <a class="project-live" href="${project.live}" target="_blank" rel="noreferrer">${index === 1 ? "Live demo" : "Live site"} ${external}</a>
+        <a class="project-live" href="${project.live}" target="_blank" rel="noreferrer">Live site ${external}</a>
         ${"source" in project ? `<a href="${project.source}" target="_blank" rel="noreferrer">GitHub ${external}</a>` : ""}
         ${"notes" in project ? `<a href="${project.notes}">Build notes ${notebook}</a>` : ""}
       </div>

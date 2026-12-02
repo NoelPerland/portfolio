@@ -51,8 +51,8 @@ try {
       await home.goto(base);
       assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
       await home.getByRole('button',{name:'Next project'}).waitFor();
-      assert.equal(await home.locator('.work:visible').count(),1);
-      assert.equal(await home.locator('.work').nth(1).getByRole('link',{name:'Live demo',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
+      assert.equal(await home.locator('.work:visible:not([inert])').count(),1);
+      assert.equal(await home.locator('.work').nth(1).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
       assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes',includeHidden:true}).getAttribute('href'),'/work/calorie-tracker');
       assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
       assert.equal(await home.locator('.skill-row:visible').count(),3);
@@ -83,18 +83,22 @@ try {
         assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal page overflow');
         const next = home.getByRole('button',{name:'Next project'});
         for (const title of ['Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']) {
-          const project = home.locator('.work:visible');
+          const project = home.locator('.work:visible:not([inert])');
           assert.equal(await project.locator('h3').textContent(), title);
+          assert.equal(await home.locator('.slide-indicators [aria-current]').getAttribute('aria-label'), 'Show ' + title);
+          const links = await project.locator('.project-links a').evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
+          assert.equal(links.length, title === 'Anime Compass' ? 1 : 3);
+          assert(links.every(top => Math.abs(top - links[0]) < 1), title + ' links share one row');
           await project.locator('img').scrollIntoViewIfNeeded();
           await project.locator('img').evaluate(image => image.decode());
           assert(await project.evaluate(el => el.querySelector('.project-info').getBoundingClientRect().bottom <= el.querySelector('img').getBoundingClientRect().top + 1), 'Project text stays above the image');
           assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), title + ' fits');
           await next.click();
         }
-        assert.equal(await home.locator('.work:visible h3').textContent(),'Anime Compass');
+        assert.equal(await home.locator('.work:visible:not([inert]) h3').textContent(),'Anime Compass');
         const previous = home.getByRole('button',{name:'Previous project'});
         await previous.press('Enter');
-        assert.equal(await home.locator('.work:visible h3').textContent(),'Calorie Tracker');
+        assert.equal(await home.locator('.work:visible:not([inert]) h3').textContent(),'Calorie Tracker');
         assert.equal(await home.locator('#project-status').textContent(),'Calorie Tracker');
         await next.press('Enter');
 
@@ -105,8 +109,18 @@ try {
     assert.equal(await home.locator(':focus').innerText(),'Skip to content');
     await home.keyboard.press('Enter');
     assert.equal(await home.locator(':focus').getAttribute('id'),'main-content');
-    const cv=await home.request.get(base+'/noel-perland-cv.pdf');
-    assert(cv.ok());assert((await cv.body()).subarray(0,4).toString()==='%PDF');
+    assert.equal(await home.getByRole('link',{name:'Download CV'}).count(),0);
+    const launch = home.getByRole('button',{name:'Launch into space'});
+    await home.locator('#work').scrollIntoViewIfNeeded();
+    await launch.evaluate(button => button.addEventListener('click', () => { button.dataset.launchScroll = String(scrollY); }, {capture:true,once:true}));
+    const beforeSlide = await home.locator('.slide-indicators [aria-current]').getAttribute('aria-label');
+    await launch.press('Enter');
+    assert(await home.locator('#orbit-scene').isVisible());
+    await home.locator('#orbit-scene').waitFor({state:'hidden',timeout:2200});
+    assert.equal(await home.locator('.in-orbit').count(),0);
+    assert.equal(await home.evaluate(() => scrollY),Number(await launch.getAttribute('data-launch-scroll')));
+    assert.equal(await home.locator('.slide-indicators [aria-current]').getAttribute('aria-label'),beforeSlide);
+    assert(await launch.evaluate(el=>el === document.activeElement));
     for(const path of ['/work/calorie-tracker','/work/gamepulse','/work/studio-booking','/work/minute-to-action','/work/game-hub','/work/reply-desk']) {
       const response=await home.goto(base+path);assert.equal(response.status(),200);
       await home.getByRole('heading',{name:'Engineering decisions'}).waitFor();
@@ -115,7 +129,7 @@ try {
     }
     const noJs=await browser.newContext({javaScriptEnabled:false});
     const fallback=await noJs.newPage();await fallback.goto(base);
-    assert.equal(await fallback.locator('.work:visible').count(),6,'Every project is readable without JavaScript');
+    assert.equal(await fallback.locator('.work:visible:not([inert])').count(),6,'Every project is readable without JavaScript');
     assert.equal(await fallback.locator('.skill-row:visible').count(),3);
     await noJs.close();
     const blocked=await browser.newContext();await blocked.addInitScript(()=>{Storage.prototype.getItem=()=>{throw new Error('Storage disabled')};Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});
@@ -141,37 +155,42 @@ try {
     await carousel.locator('#work').scrollIntoViewIfNeeded();
     await carousel.getByRole('button',{name:'Pause slideshow'}).waitFor();
     await carousel.clock.runFor(7200);
-    assert.equal(await carousel.locator('.work:visible h3').textContent(),'GamePulse','Idle carousel advances');
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'GamePulse','Idle carousel advances');
     await carousel.getByRole('button',{name:'Pause slideshow'}).click();
     await carousel.mouse.move(2, 2);
     await carousel.clock.fastForward(8000);
-    assert.equal(await carousel.locator('.work:visible h3').textContent(),'GamePulse','Pause stops autoplay');
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'GamePulse','Pause stops autoplay');
     await carousel.getByRole('button',{name:'Play slideshow'}).click();
     await carousel.mouse.move(2, 2);
     await carousel.clock.runFor(7200);
-    assert.equal(await carousel.locator('.work:visible h3').textContent(),'Minute to Action','Play resumes autoplay');
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Minute to Action','Play resumes autoplay');
+    await carousel.getByRole('button',{name:'Show Calorie Tracker'}).click();
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Calorie Tracker','Dots select a slide');
     await carousel.close();
     const touchPage = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
     await touchPage.goto(base);
     await touchPage.getByRole('button',{name:'Next project'}).waitFor();
     const touch = await touchPage.context().newCDPSession(touchPage);
-    const preview = touchPage.locator('.work:visible img');
+    const preview = touchPage.locator('.work:visible:not([inert]) img');
     await preview.scrollIntoViewIfNeeded();
     const bounds = await preview.boundingBox();
     const y = Math.round(bounds.y + bounds.height / 2);
     await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:280,y}]});
     await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:170,y}]});
     await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    await touchPage.locator('.work:visible').getByRole('heading',{name:'GamePulse'}).waitFor();
+    await touchPage.locator('.work:visible:not([inert])').getByRole('heading',{name:'GamePulse'}).waitFor();
     await touchPage.close();
 
     await home.emulateMedia({reducedMotion:'reduce'});await home.goto(base);
     await home.getByRole('button',{name:'Next project'}).waitFor();
     assert.equal(await home.getByRole('button',{name:'Pause slideshow'}).count(),0,'Reduced motion disables automatic playback');
+    await home.getByRole('button',{name:'Launch into space'}).click();
+    assert.equal(await home.locator('#orbit-status').textContent(),'Back on Earth.');
+    assert.equal(await home.locator('#orbit-scene').isVisible(),false);
     assert.equal(await home.locator('html').evaluate(el=>getComputedStyle(el).scrollBehavior),'auto');
     assert.deepEqual(homeErrors,[]);assert.deepEqual(externalFonts,[],'Fonts are served from the portfolio');
     await home.close();
-    console.log('PASS: five viewport sizes, both themes, all projects and skills, autoplay, pause, touch swipe, keyboard navigation, CV, build notes, disabled storage, theme before hydration, reduced motion, and no-JavaScript content.');
+    console.log('PASS: five viewport sizes, both themes, all projects and skills, autoplay, pause, touch swipe, slide dots, single-row links, space animation, keyboard navigation, build notes, disabled storage, theme before hydration, reduced motion, and no-JavaScript content.');
   }
   const page = await browser.newPage();
   const errors = [];
