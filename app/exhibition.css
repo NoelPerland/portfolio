@@ -52,15 +52,19 @@ html[data-theme="dark"] .original-portfolio .sun-icon{display:block}
 .original-portfolio [data-paused] .play-icon{display:block}
 .original-portfolio .works{position:relative;display:grid;gap:48px;overflow:clip;overflow-clip-margin:7px;touch-action:pan-y pinch-zoom}
 .original-portfolio .work{min-width:0}
-.original-portfolio .work[inert]{position:absolute;inset:0 0 auto;pointer-events:none}
+/* The shared rows reserve the same caption and preview space for every slide. */
+.original-portfolio .carousel-controls:not([hidden]) ~ .works{grid-template-rows:auto auto;gap:0}
+.original-portfolio .carousel-controls:not([hidden]) ~ .works .work{display:grid;grid-area:1 / 1 / span 2 / span 1;grid-template-rows:subgrid}
+.original-portfolio .carousel-controls:not([hidden]) ~ .works .work[hidden]{visibility:hidden}
+.original-portfolio .work[inert]{pointer-events:none}
 .original-portfolio .slide-indicators{display:flex;justify-content:center;margin-top:12px}
 .original-portfolio .slide-indicators button{display:grid;place-items:center;width:24px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted)}
 .original-portfolio .slide-indicators button::before{content:"";width:7px;height:7px;border-radius:8px;background:currentColor;transition:width .2s,background .2s}
 .original-portfolio .slide-indicators button[aria-current]{color:var(--ink)}
 .original-portfolio .slide-indicators button[aria-current]::before{width:16px}
 .original-portfolio .slide-indicators button:focus-visible{outline-offset:0}
-.original-portfolio .project-stage{aspect-ratio:8/5}
-.original-portfolio .project-preview-link{display:block;width:100%;height:100%}
+.original-portfolio .project-stage{position:relative;aspect-ratio:8/5}
+.original-portfolio .project-preview-link{position:absolute;inset:0;display:block}
 .original-portfolio .project-preview-link:focus-visible{outline-offset:3px}
 .original-portfolio .project-stage img,.original-portfolio .about-photo img{display:block;width:100%;border-radius:18px;border:1px solid color-mix(in srgb,var(--ink) 14%,transparent)}
 .original-portfolio .project-stage img{height:100%;object-fit:cover}

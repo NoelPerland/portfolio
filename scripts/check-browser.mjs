@@ -86,9 +86,11 @@ try {
         }
         assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal page overflow');
         const next = home.getByRole('button',{name:'Next project'});
+        const slideSize = await home.locator('.work:visible:not([inert])').evaluate(el => [el.offsetWidth,el.offsetHeight,el.querySelector('.project-stage').offsetTop]);
         for (const title of ['Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']) {
           const project = home.locator('.work:visible:not([inert])');
           assert.equal(await project.locator('h3').textContent(), title);
+          assert.deepEqual(await project.evaluate(el => [el.offsetWidth,el.offsetHeight,el.querySelector('.project-stage').offsetTop]),slideSize,title + ' shares slide dimensions');
           assert.equal(await home.locator('.slide-indicators [aria-current]').getAttribute('aria-label'), 'Show ' + title);
           const links = await project.locator('.project-links a').evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
           assert.equal(links.length, title === 'Anime Compass' ? 1 : 3);
