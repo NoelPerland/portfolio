@@ -49,10 +49,11 @@ export default function OriginalTheme() {
     const previous = controls?.querySelector("[data-previous]");
     const next = controls?.querySelector("[data-next]");
     const rotation = controls?.querySelector<HTMLButtonElement>("[data-rotation]");
-    const dots = [...(controls?.querySelectorAll<HTMLButtonElement>(".slide-indicators button") ?? [])];
+    const indicators = work?.querySelector<HTMLElement>(".slide-indicators");
+    const dots = [...(indicators?.querySelectorAll("button") ?? [])];
     const projects = [...(gallery?.querySelectorAll<HTMLElement>(".work") ?? [])];
     const status = document.getElementById("project-status");
-    if (!work || !gallery || !controls || !previous || !next || !rotation || !status || projects.length < 2) return;
+    if (!work || !gallery || !controls || !previous || !next || !rotation || !indicators || !status || projects.length < 2) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const hover = window.matchMedia("(any-hover: hover)");
@@ -67,6 +68,7 @@ export default function OriginalTheme() {
     let touch: Touch | undefined;
     projects.slice(1).forEach(project => { project.hidden = true; });
     controls.hidden = false;
+    indicators.hidden = false;
 
     const move = (target: number, direction: number, announce = false) => {
       if (target === current) return;
@@ -189,6 +191,7 @@ export default function OriginalTheme() {
       dots[current]?.removeAttribute("aria-current");
       dots[0]?.setAttribute("aria-current", "true");
       controls.hidden = true;
+      indicators.hidden = true;
       status.textContent = "";
     };
   }, []);

@@ -28,15 +28,12 @@ export const homeMarkup = `<a class="skip-link" href="#main-content">Skip to con
 <header class="hero" id="top"><div class="wrap"><div class="hero-grid"><div class="hero-main"><h1><span>Noel</span><span>Perland</span></h1><p class="hero-position">Full-Stack Developer</p></div><div class="hero-aside"><p class="hero-role">I build useful software, end to end.</p><p>I build web apps that make it easier for customers to get things done and internal tools that cut manual work. I can take an idea from prototype to production.</p><div class="hero-actions"><a href="#work">Explore the work ${icon("M5 5 19 19M9 19h10V9")}</a></div></div></div></div></header>
 <section id="work" class="work-section" aria-labelledby="work-title"><div class="wrap"><div class="section-heading work-heading">
   <h2 id="work-title">Selected work.</h2>
+</div>
   <div class="carousel-controls" role="group" aria-label="Browse projects" hidden>
     <button type="button" data-rotation aria-label="Pause slideshow" title="Pause slideshow" aria-controls="featured-work">${icon("M9 5v14m6-14v14", "pause-icon")}${icon("m8 5 12 7-12 7Z", "play-icon")}</button>
     <button type="button" data-previous aria-label="Previous project" aria-controls="featured-work">${icon("M19 12H5m7-7-7 7 7 7")}</button>
     <button type="button" data-next aria-label="Next project" aria-controls="featured-work">${icon("M5 12h14m-7-7 7 7-7 7")}</button>
-    <div class="slide-indicators" role="group" aria-label="Choose a project">
-      ${projects.map((project, index) => `<button type="button" aria-label="Show ${project.name}" title="${project.name}" aria-controls="featured-work"${index === 0 ? ' aria-current="true"' : ""}></button>`).join("")}
-    </div>
   </div>
-</div>
 <p class="screen-reader-only" role="status" id="project-status"></p>
 <div class="works" id="featured-work">
 ${projects.map((project, index) => {
@@ -58,7 +55,11 @@ ${projects.map((project, index) => {
     </div>
   </article>`;
 }).join("\n")}
-</div></div></section>
+</div>
+<div class="slide-indicators" role="group" aria-label="Choose a project" hidden>
+  ${projects.map((project, index) => `<button type="button" aria-label="Show ${project.name}" title="${project.name}" aria-controls="featured-work"${index === 0 ? ' aria-current="true"' : ""}></button>`).join("")}
+</div>
+</div></section>
 <section id="about" class="portfolio-about" aria-labelledby="about-title"><div class="wrap about"><div class="about-copy"><h2 id="about-title">The click. The query. The weird edge case.</h2><p>I design interfaces and build what they depend on: booking constraints, account-scoped data, live telemetry, and AI output people can edit before they use it.</p><a href="mailto:noel.perland@gmail.com">Get in touch ${mail}</a></div><div class="about-photo"><img src="/noel-portrait.webp" srcset="/noel-portrait-400.webp 400w, /noel-portrait.webp 800w" sizes="(max-width: 800px) 360px, 440px" width="800" height="800" decoding="async" alt="Noel Perland portrait in an autumn park" loading="lazy"></div></div></section>
 <section id="xp" class="experience-section" aria-labelledby="experience-title"><div class="wrap"><div class="section-heading"><h2 id="experience-title">Experience & education</h2></div><div class="experience-list"><div class="experience-row"><span>2025–2026</span><h3>Full-stack / AI Architect Intern</h3><p>Eyevinn Technology</p></div><div class="experience-row"><span>2023–2024</span><h3>Frontend Developer Intern</h3><p>Red Capes</p></div><div class="experience-row"><span>2019–present</span><h3>IT Consultant</h3><p>Randstad</p></div><div class="experience-row"><span>2022–2026</span><h3>Full-stack studies</h3><p>Chas Academy / Nackademin</p></div></div></div></section>
 <section id="skills" class="skills-section" aria-labelledby="skills-title"><div class="wrap"><div class="section-heading"><h2 id="skills-title">Skills</h2></div><div class="skill-list">

@@ -52,6 +52,10 @@ try {
       assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
       await home.getByRole('button',{name:'Next project'}).waitFor();
       assert.equal(await home.locator('.work:visible:not([inert])').count(),1);
+      const arrows = await home.locator('.carousel-controls').boundingBox();
+      const gallery = await home.locator('.works').boundingBox();
+      const dots = await home.locator('.slide-indicators').boundingBox();
+      assert(arrows.y + arrows.height <= gallery.y && dots.y >= gallery.y + gallery.height, 'Arrows above, dots below');
       assert.equal(await home.locator('.work').nth(1).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
       assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes',includeHidden:true}).getAttribute('href'),'/work/calorie-tracker');
       assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
