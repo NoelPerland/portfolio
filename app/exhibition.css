@@ -169,47 +169,66 @@ html:has(.original-portfolio){scrollbar-color:#897393 #21182c}
 .original-portfolio .orbit-toggle[hidden],#orbit-scene[hidden]{display:none}
 .original-portfolio .orbit-toggle:hover{background:var(--electric);color:#21182c}
 .original-portfolio .orbit-toggle svg{width:24px;height:24px}
-html.orbit-active{overflow-x:clip;overflow-anchor:none;background:#080817}
+html.orbit-active {
+  --flight-time: 1850ms;
+  overflow-x: clip;
+  overflow-anchor: none;
+  background: #070916;
+}
 .original-portfolio.in-orbit {
-  transform-origin:50% var(--orbit-origin, 50vh);
-  animation:orbit-flight 1.7s both;
+  transform-origin: 50% var(--orbit-origin, 50vh);
+  animation: orbit-flight var(--flight-time) both;
 }
 #orbit-scene {
-  position:fixed;
-  z-index:90;
-  inset:0;
-  display:grid;
-  place-items:center;
-  overflow:hidden;
-  pointer-events:none;
-  background:radial-gradient(ellipse at 50% 64%,#202343,#080817 70%);
-  animation:orbit-sky 1.7s both;
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background: #070916;
+  animation: orbit-sky var(--flight-time) both;
 }
-.orbit-stars {
-  position:absolute;
-  inset:-25%;
-  background-image:
-    radial-gradient(1.5px 1.5px at 17px 72px,#fff 90%,transparent),
-    radial-gradient(1px 1px at 66px 11px,#a0caff 90%,transparent),
-    radial-gradient(1.5px 1.5px at 98px 40px,#d8c6ff 90%,transparent),
-    radial-gradient(1px 1px at 115px 83px,#fff 90%,transparent);
-  background-size:127px 137px,173px 111px,139px 191px,189px 107px;
-  animation:orbit-stars 1.7s both;
+.orbit-nebula, .orbit-tunnel, .orbit-reentry {
+  position: absolute;
+  inset: 0;
+}
+.orbit-nebula {
+  inset: -18%;
+  background: url("/orbit-nebula.webp") center / cover;
+  animation: orbit-nebula var(--flight-time) both;
+}
+.orbit-tunnel {
+  inset: auto;
+  width: 150vmax;
+  aspect-ratio: 1;
+  background: conic-gradient(from 13deg,
+    transparent 0deg 24deg, #9edbff 24deg 24.4deg,
+    transparent 24.4deg 61deg, #b5cdff 61deg 61.5deg,
+    transparent 61.5deg 94deg, #e0b3ff 94deg 94.4deg,
+    transparent 94.4deg 132deg, #ace4ff 132deg 132.6deg,
+    transparent 132.6deg 167deg, #92bdff 167deg 167.6deg,
+    transparent 167.6deg 210deg, #beeaff 210deg 210.5deg,
+    transparent 210.5deg 259deg, #dfc5ff 259deg 259.4deg,
+    transparent 259.4deg 296deg, #a4d5ff 296deg 296.5deg,
+    transparent 296.5deg 334deg, #d6ebff 334deg 334.5deg,
+    transparent 334.5deg);
+  mask-image: radial-gradient(circle, transparent 7%, #000a 38%, transparent 68%);
+  animation: orbit-tunnel var(--flight-time) both;
 }
 .orbit-earth {
-  width:clamp(115px,21vw,250px);
-  aspect-ratio:1;
-  border-radius:50%;
-  background:
-    radial-gradient(ellipse at 25% 19%,#e0f9ffb3 0%,transparent 24%),
-    radial-gradient(ellipse at 28% 42%,#9ddb73 0 7%,transparent 8%),
-    radial-gradient(ellipse at 34% 54%,#72bd65 0 14%,transparent 15%),
-    radial-gradient(ellipse at 46% 68%,#5a9a60 0 10%,transparent 11%),
-    radial-gradient(ellipse at 69% 34%,#83c06a 0 18%,transparent 19%),
-    radial-gradient(ellipse at 74% 69%,#6aa969 0 8%,transparent 9%),
-    radial-gradient(circle at 23% 23%,#95dcff,#2777cd 52%,#102454 85%);
-  box-shadow:inset -18px -18px 35px #0f164b8c,0 0 32px #65b5ff60;
-  animation:orbit-earth 1.7s both;
+  position: relative;
+  width: clamp(165px, 30vw, 390px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #162f59 url("/orbit-earth.webp") center / 130% no-repeat;
+  box-shadow: 0 0 1px 2px #b5daff80, 0 0 35px #6aaaff85, 0 0 100px #5274dd6b;
+  animation: orbit-earth var(--flight-time) both;
+}
+.orbit-reentry {
+  background: radial-gradient(ellipse at 53% 54%, transparent 25%, #f7a16d58 65%, #ffd1a376);
+  animation: orbit-reentry var(--flight-time) both;
 }
 .orbit-status:not(:empty) {
   position:fixed;
@@ -223,27 +242,39 @@ html.orbit-active{overflow-x:clip;overflow-anchor:none;background:#080817}
   color:#fffaf1;
 }
 @keyframes orbit-flight {
-  0% { transform:perspective(900px) rotateZ(0deg) rotateY(0deg) scale(1);filter:none }
-  19% { transform:perspective(900px) rotateZ(-11deg) rotateY(-27deg) scale(.73);filter:blur(1px) }
-  43% { transform:perspective(900px) rotateZ(138deg) rotateY(44deg) scale(.18);filter:blur(5px) }
-  61% { transform:perspective(900px) rotateZ(282deg) rotateY(26deg) scale(.32);filter:blur(3px) }
-  86% { transform:perspective(900px) rotateZ(365deg) rotateY(0deg) scale(1.02);filter:none }
-  100% { transform:perspective(900px) rotateZ(360deg) rotateY(0deg) scale(1);filter:none }
+  0% { transform: perspective(900px) rotateZ(0deg) rotateY(0deg) scale(1) }
+  15% { transform: perspective(900px) rotateZ(-19deg) rotateY(-27deg) scale(.71) }
+  32% { transform: perspective(900px) rotateZ(165deg) rotateY(48deg) scale(.12) }
+  69% { transform: perspective(900px) rotateZ(315deg) rotateY(15deg) scale(.3) }
+  92% { transform: perspective(900px) rotateZ(367deg) rotateY(0deg) scale(1.02) }
+  100% { transform: perspective(900px) rotateZ(360deg) rotateY(0deg) scale(1) }
 }
 @keyframes orbit-sky {
-  0%,100% { opacity:0 }
-  20% { opacity:.62 }
-  35%,63% { opacity:1 }
-  85% { opacity:.05 }
+  0%, 9%, 100% { opacity: 0 }
+  23%, 71% { opacity: 1 }
+  93% { opacity: .13 }
 }
-@keyframes orbit-stars {
-  0% { transform:scale(.62) rotate(-17deg) }
-  100% { transform:scale(1.62) rotate(22deg) }
+@keyframes orbit-nebula {
+  0% { transform: scale(1.1) rotate(-23deg); opacity: .5 }
+  37% { transform: scale(1.55) rotate(6deg); opacity: .92 }
+  70% { transform: scale(1.85) rotate(24deg); opacity: .62 }
+  100% { transform: scale(2.7) rotate(33deg); opacity: .32 }
+}
+@keyframes orbit-tunnel {
+  0%, 9% { transform: scale(.28) rotate(-32deg); opacity: 0 }
+  26% { transform: scale(1) rotate(22deg); opacity: .72 }
+  59%, 100% { transform: scale(2.6) rotate(87deg); opacity: 0 }
 }
 @keyframes orbit-earth {
-  0%,20% { transform:translate(24vw,22vh) rotate(-35deg) scale(.12);opacity:0 }
-  53% { transform:translate(0,0) rotate(15deg) scale(1);opacity:1 }
-  83%,100% { transform:translate(-3vw,-5vh) rotate(28deg) scale(4);opacity:0 }
+  0%, 28% { transform: translate(35vw, -16vh) rotate(-47deg) scale(.18); opacity: 0 }
+  42% { opacity: 1 }
+  58% { transform: translate(2vw, 1vh) rotate(12deg) scale(.94); opacity: 1 }
+  73% { opacity: 1 }
+  87%, 100% { transform: translate(-18vw, -8vh) rotate(52deg) scale(4.3); opacity: 0 }
+}
+@keyframes orbit-reentry {
+  0%, 57%, 100% { opacity: 0 }
+  77% { opacity: .75 }
 }
 @media (prefers-reduced-motion:reduce) {
   #orbit-scene,#orbit-scene *{animation:none}

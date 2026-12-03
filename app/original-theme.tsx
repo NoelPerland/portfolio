@@ -231,9 +231,16 @@ export default function OriginalTheme() {
       page.classList.add("in-orbit");
       scene.hidden = false;
       launch.setAttribute("aria-disabled", "true");
-      timer = window.setTimeout(finish, 1700);
+      timer = window.setTimeout(finish, 1850);
     };
 
+    if (!motion.matches) {
+      for (const asset of ["/orbit-nebula.webp", "/orbit-earth.webp"]) {
+        const image = new Image();
+        image.fetchPriority = "low";
+        image.src = asset;
+      }
+    }
     launch.hidden = false;
     launch.addEventListener("click", fly);
     motion.addEventListener("change", finish);
