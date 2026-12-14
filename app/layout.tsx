@@ -7,9 +7,9 @@ const mono = IBM_Plex_Mono({ weight: ["400", "500", "600"], subsets: ["latin"], 
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap", preload: false });
 const heading = Manrope({ subsets: ["latin"], variable: "--font-heading", display: "swap", preload: false });
 export const metadata: Metadata = {
-  title: "Noel Perland — Full-stack developer",
+  title: "Noel Perland — IT consultant and full-stack developer",
   description:
-    "Noel Perland is a full-stack developer in Stockholm. Explore six projects spanning anime discovery, game telemetry, AI workflows, browser games, and health tracking.",
+    "Noel Perland is a Stockholm-based IT consultant and full-stack developer interested in IT operations, systems engineering and cybersecurity. Explore projects in web development and automation.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
