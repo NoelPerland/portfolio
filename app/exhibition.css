@@ -298,16 +298,12 @@ html.orbit-active {
   @keyframes portfolio-arrive {
     from { opacity: 0; transform: translateY(10px); }
   }
-  @supports (animation-timeline: view()) {
-    .original-portfolio :is(.section-heading,.experience-row,.skill-row,.about-copy,.about-photo) {
-      animation: portfolio-reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 85%;
-    }
-    @keyframes portfolio-reveal {
-      from { opacity: .45; transform: translateY(18px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+  .original-portfolio .soft-reveal:not(:focus-within) {
+    animation: portfolio-reveal 1050ms ease-out;
+  }
+  @keyframes portfolio-reveal {
+    from { opacity: .15; }
+    to { opacity: 1; }
   }
 }
 

@@ -4,6 +4,25 @@ import { useEffect } from "react";
 
 export default function OriginalTheme() {
   useEffect(() => {
+    if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        entry.target.classList.add("soft-reveal");
+      }
+    });
+    const sections = document.querySelectorAll(
+      ".original-portfolio :is(.section-heading,.experience-row,.skill-row,.about-copy,.about-photo,.works,.contact)"
+    );
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top >= window.innerHeight) observer.observe(section);
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const toggle = document.querySelector<HTMLButtonElement>(
       ".original-portfolio .theme-toggle",
     );
