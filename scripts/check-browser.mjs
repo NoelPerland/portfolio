@@ -59,7 +59,7 @@ try {
       assert.equal(await home.locator('.work').nth(1).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
       assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes',includeHidden:true}).getAttribute('href'),'/work/calorie-tracker');
       assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
-      assert.equal(await home.locator('.skill-row:visible').count(),3);
+      assert.equal(await home.locator('.skill-row:visible').count(),4);
       assert.equal(await home.locator('.skill-number,[data-slide],[data-skill]').count(),0);
       await home.locator('.theme-toggle').click();
       await home.reload();
@@ -122,7 +122,7 @@ try {
     const beforeSlide = await home.locator('.slide-indicators [aria-current]').getAttribute('aria-label');
     await launch.press('Enter');
     assert(await home.locator('#orbit-scene').isVisible());
-    await home.locator('#orbit-scene').waitFor({state:'hidden',timeout:2200});
+    await home.locator('#orbit-scene').waitFor({state:'hidden',timeout:4000});
     assert.equal(await home.locator('.in-orbit').count(),0);
     assert.equal(await home.evaluate(() => scrollY),Number(await launch.getAttribute('data-launch-scroll')));
     assert.equal(await home.locator('.slide-indicators [aria-current]').getAttribute('aria-label'),beforeSlide);
@@ -136,7 +136,7 @@ try {
     const noJs=await browser.newContext({javaScriptEnabled:false});
     const fallback=await noJs.newPage();await fallback.goto(base);
     assert.equal(await fallback.locator('.work:visible:not([inert])').count(),6,'Every project is readable without JavaScript');
-    assert.equal(await fallback.locator('.skill-row:visible').count(),3);
+    assert.equal(await fallback.locator('.skill-row:visible').count(),4);
     await noJs.close();
     const blocked=await browser.newContext();await blocked.addInitScript(()=>{Storage.prototype.getItem=()=>{throw new Error('Storage disabled')};Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});
     const storagePage=await blocked.newPage();await storagePage.goto(base);await storagePage.locator('.theme-toggle').click();assert.equal(await storagePage.locator('html').getAttribute('data-theme'),'dark');await blocked.close();

@@ -81,16 +81,17 @@ html[data-theme="dark"] .original-portfolio .sun-icon{display:block}
 
 .original-portfolio .about-copy h2{max-width:900px;margin:0 0 40px;font-family:var(--font-reading),Arial,sans-serif;font-size:clamp(32px,3.4vw,48px);font-weight:600;line-height:1.04;letter-spacing:-.03em;text-transform:none;color:var(--ink)}
 .original-portfolio .about-copy>p:not(.eyebrow){max-width:680px;margin:0 0 42px;font-size:clamp(17px,1.6vw,21px);line-height:1.5}
-.original-portfolio .about-copy>a{display:inline-flex;align-items:center;gap:10px;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.original-portfolio .about-actions{display:flex;flex-wrap:wrap;gap:12px}
+.original-portfolio .about-actions>a{min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:6px;display:inline-flex;align-items:center;gap:10px;font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .original-portfolio .about-photo{max-width:440px}
 .original-portfolio .about-photo img{height:auto;aspect-ratio:4/5;object-fit:cover}
 
-.original-portfolio .experience-section{padding:clamp(75px,8vw,100px) 0}
-.original-portfolio .experience-row{display:grid;grid-template-columns:150px 1fr 230px;align-items:baseline;gap:25px;padding:15px 0}
+.original-portfolio .experience-section{padding:clamp(80px,10vw,145px) 0}
+.original-portfolio .experience-row{display:grid;grid-template-columns:150px 1fr 230px;align-items:baseline;gap:25px;padding:clamp(20px,2.4vw,36px) 0}
 .original-portfolio .experience-row span,.original-portfolio .experience-row p{font-size:16px;color:var(--muted)}
 .original-portfolio .experience-row h3{margin:0;font-size:clamp(22px,2vw,30px);font-weight:600;letter-spacing:-.03em}
 .original-portfolio .experience-row p{margin:0;text-align:right}
-.original-portfolio .skills-section{padding:clamp(75px,8vw,100px) 0;background:var(--paper);color:var(--ink)}
+.original-portfolio .skills-section{padding:clamp(80px,10vw,145px) 0;background:var(--paper);color:var(--ink)}
 
 .original-portfolio .skill-tools{display:block;max-width:620px;color:var(--muted);line-height:1.7}
 
@@ -170,7 +171,7 @@ html:has(.original-portfolio){scrollbar-color:#897393 #21182c}
 .original-portfolio .orbit-toggle:hover{background:var(--electric);color:#21182c}
 .original-portfolio .orbit-toggle svg{width:24px;height:24px}
 html.orbit-active {
-  --flight-time: 1850ms;
+  --flight-time: 3200ms;
   overflow-x: clip;
   overflow-anchor: none;
   background: #070916;
@@ -190,14 +191,30 @@ html.orbit-active {
   background: #070916;
   animation: orbit-sky var(--flight-time) both;
 }
-.orbit-nebula, .orbit-tunnel, .orbit-reentry {
+.orbit-stars, .orbit-tunnel, .orbit-reentry {
   position: absolute;
   inset: 0;
 }
-.orbit-nebula {
-  inset: -18%;
-  background: url("/orbit-nebula.webp") center / cover;
-  animation: orbit-nebula var(--flight-time) both;
+.orbit-stars {
+  inset: -35%;
+  background-image: radial-gradient(circle at 11% 22%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 87% 68%, #b8d7ff 0 1px, transparent 2px),
+    radial-gradient(circle at 42% 73%, #fff9 0 1px, transparent 2px);
+  background-size: 137px 109px, 211px 163px, 93px 127px;
+  animation: orbit-stars var(--flight-time) both;
+}
+.orbit-stars-near { scale: 1.3; rotate: 24deg; animation-timing-function: ease-in; }
+.orbit-ship {
+  position: absolute;
+  z-index: 1;
+  font-size: clamp(44px, 8vw, 100px);
+  animation: orbit-ship var(--flight-time) both;
+}
+@keyframes orbit-stars { to { transform: translate(-13vw, 22vh) scale(1.7); } }
+@keyframes orbit-ship {
+  0%, 8% { transform: translate(-45vw, 55vh) scale(1.3); opacity: 0; }
+  20%, 62% { opacity: 1; }
+  70%, 100% { transform: translate(45vw, -55vh) scale(.25); opacity: 0; }
 }
 .orbit-tunnel {
   inset: auto;
@@ -254,12 +271,6 @@ html.orbit-active {
   23%, 71% { opacity: 1 }
   93% { opacity: .13 }
 }
-@keyframes orbit-nebula {
-  0% { transform: scale(1.1) rotate(-23deg); opacity: .5 }
-  37% { transform: scale(1.55) rotate(6deg); opacity: .92 }
-  70% { transform: scale(1.85) rotate(24deg); opacity: .62 }
-  100% { transform: scale(2.7) rotate(33deg); opacity: .32 }
-}
 @keyframes orbit-tunnel {
   0%, 9% { transform: scale(.28) rotate(-32deg); opacity: 0 }
   26% { transform: scale(1) rotate(22deg); opacity: .72 }
@@ -278,4 +289,24 @@ html.orbit-active {
 }
 @media (prefers-reduced-motion:reduce) {
   #orbit-scene,#orbit-scene *{animation:none}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .original-portfolio .hero-aside {
+    animation: portfolio-arrive 450ms 90ms both ease-out;
+  }
+  @keyframes portfolio-arrive {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+  @supports (animation-timeline: view()) {
+    .original-portfolio main > section {
+      animation: portfolio-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+    @keyframes portfolio-reveal {
+      from { opacity: .8; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  }
 }
