@@ -324,3 +324,38 @@ html.orbit-active {
 
 .original-portfolio .nav-links { grid-column:2; grid-row:1; }
 @media(max-width:600px){.original-portfolio .site-nav .bar{grid-template-columns:1fr auto 1fr;row-gap:0}.original-portfolio .nav-links{grid-column:1/-1;justify-self:center;grid-row:2;padding-bottom:6px}.original-portfolio .nav-actions{grid-column:3;grid-row:1}}
+
+.original-portfolio .project-discipline {
+  display:block; font-size:12px; font-weight:600; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.09em; margin:4px 0 7px;
+}
+.original-portfolio .project-links .project-live {
+  padding:0 16px; border-radius:999px; background:var(--ink); color:var(--paper); text-decoration:none;
+}
+.original-portfolio .project-links .project-live:hover { background:var(--electric); color:#21182c; }
+.original-portfolio .project-preview-link { border-radius:18px; overflow:hidden; }
+.original-portfolio .slide-indicators button span { display:none; }
+.original-portfolio .slideshow-footer { margin-top:18px; }
+.original-portfolio .carousel-controls :is([data-previous],[data-next]) { top:60%; transform:translateY(-50%); }
+.original-portfolio .slide-indicators button { min-height:40px; }
+@media(min-width:940px){
+  .original-portfolio .slide-indicators {gap:4px;flex-wrap:wrap}
+  .original-portfolio .slide-indicators button {width:auto;padding:0 12px;border-radius:999px;font:600 14px var(--font-reading)}
+  .original-portfolio .slide-indicators button span {display:block}
+  .original-portfolio .slide-indicators button::before {display:none}
+  .original-portfolio .slide-indicators button:hover {background:var(--paper)}
+  .original-portfolio .slide-indicators button[aria-current] {background:var(--ink);color:var(--paper)}
+}
+@media(max-width:600px){
+  .original-portfolio .project-links .project-live {padding:0 12px}
+  .original-portfolio .carousel-controls :is([data-previous],[data-next]) {top:auto;bottom:0;transform:none}
+  .original-portfolio [data-previous] { left:10px }
+  .original-portfolio [data-next] { right:10px }
+  .original-portfolio .slideshow-footer {min-height:44px;gap:2px}
+  .original-portfolio .slide-indicators button {width:clamp(23px,7vw,32px)}
+}
+.case-study .case-demo {padding:22px;border-radius:18px;background:var(--paper);margin-top:32px}
+.case-study .case-demo strong {display:block;margin-bottom:6px}
+.case-study h1 {overflow-wrap:anywhere;font-size:clamp(36px,7vw,94px)}
+
+@media(max-width:340px){.original-portfolio .slide-indicators button {width:22px}.original-portfolio [data-previous]{left:4px}.original-portfolio [data-next]{right:4px}}

@@ -21,13 +21,15 @@ The homepage works without secrets. For the legacy AI routes, copy `.env.example
 
 | Project | Live app | Source |
 | --- | --- | --- |
+| Nordlink | [Interactive simulation](https://noelperland.vercel.app/nordlink) | [Dashboard source](app/nordlink) |
+| Anime Compass | [Open app](https://anime-compass-nov15-lenovo.noel-perland.chatgpt.site/) | Sites publication |
 | Reply Desk | [Open app](https://support-desk-ai-gules.vercel.app/) | [support-desk-ai](https://github.com/NoelPerland/support-desk-ai) |
 | Forma Studio | [Open app](https://studio-booking-gules.vercel.app/) | [studio-booking](https://github.com/NoelPerland/studio-booking) |
-| Minute to Action | [Open app](https://minute-to-action-noel-perlands-projects.vercel.app/) | [minute-to-action](https://github.com/NoelPerland/minute-to-action) |
+| Minute to Action | [Open app](https://minute-to-action.vercel.app/workspace?demo=1) | [minute-to-action](https://github.com/NoelPerland/minute-to-action) |
 | Startup Analyzer | [Open app](https://startup-postmortem-analyzer.vercel.app/) (demo mode) | [startup-postmortem-analyzer](https://github.com/NoelPerland/startup-postmortem-analyzer) |
 | Calorie Tracker | [Open app](https://noelperland.github.io/calorie-tracker/) (guest logging available) | [calorie-tracker](https://github.com/NoelPerland/calorie-tracker) |
 | Game Hub | [Play games](https://noelperland.github.io/noels-game-hub/) | [noels-game-hub](https://github.com/NoelPerland/noels-game-hub) |
-| GamePulse | [Open read-only demo](https://gamepulse-noel.vercel.app/) (synthetic sessions) | [gamepulse](https://github.com/NoelPerland/gamepulse) |
+| GamePulse | [Open daily arcade](https://gamepulse-noel.vercel.app/) | [gamepulse](https://github.com/NoelPerland/gamepulse) |
 
 Clone a product's repository separately to develop it. Each AI app has its own Next.js deployment, README, `.env.example`, tests and database schema notes. Portfolio cards link out to them. The embedded routes described below remain for compatibility with previous saved work.
 
@@ -37,7 +39,7 @@ As of 30 October 2026, standalone guest flows passed real AI generation, saved e
 
 The homepage has production-build, desktop/phone/rotation, theme persistence, CV and legacy-route checks. Physical-device coverage remains limited. The original Liivo URL is independently hosted; the Vercel URL above is the maintained release.
 
-The homepage features six projects in a carousel: Anime Compass, GamePulse, Minute to Action, Reply Desk, GameHub, and Calorie Tracker. Each has an explicit live action; public GitHub sources and build notes are linked where available. Anime Compass uses its existing Sites publication. GamePulse remains a read-only synthetic-data demo. Skills lists tools, explanations, and evidence without a carousel or decorative numbers. The portfolio retains the portrait, CV, experience, contact details, and persistent system-aware theme switch. `app/home-markup.ts` contains static content, `app/exhibition.css` scopes its visual system, and `app/original-theme.tsx` handles the theme. Legacy application and Forma Studio build-note routes remain available.
+The homepage features seven projects in a carousel: Nordlink, Anime Compass, GamePulse, Minute to Action, Reply Desk, GameHub, and Calorie Tracker. Each has an explicit live action; public GitHub sources and build notes are linked where available. Anime Compass uses its existing Sites publication. GamePulse serves daily quizzes. Nordlink runs a deterministic fiber incident simulation in the browser without contacting network devices. Skills lists tools, explanations, and evidence without a carousel or decorative numbers. The portfolio retains the portrait, CV, experience, contact details, and persistent system-aware theme switch. `app/home-markup.ts` contains static content, `app/exhibition.css` scopes its visual system, and `app/original-theme.tsx` handles the theme. Legacy application and Forma Studio build-note routes remain available.
 
 
 ## Reply Desk

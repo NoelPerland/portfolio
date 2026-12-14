@@ -4,18 +4,39 @@ import OriginalTheme from "../../original-theme";
 import "../../exhibition.css";
 
 const projects = {
+  "nordlink": {
+    title: "Nordlink",
+    goal: "How do you tell whether a fiber incident is still affecting traffic after someone picks up the alert?",
+    demo: "Select Uppsala, switch to packet loss and acknowledge the alert. Press Play. At 09:46 UTC the readings recover and the incident clears.",
+    architecture: "A TypeScript simulation generates one sample per minute for six fictional links to Stockholm. React renders the same readings in a network diagram, a 30-minute SVG chart and a timeline. Each link’s capacity and utilization determine its contribution to total throughput.",
+    decision: "Acknowledging an incident records a human action. Only the readings determine link health. A link is degraded at 1% packet loss or 30 ms latency. Seeking back before an acknowledgement removes it so the replay stays consistent.",
+    evidence: "Compare Uppsala with Visby during the spike. Only Uppsala crosses the thresholds. Replay the same minute to reproduce the measurements. The network, thresholds and traffic are illustrative. No device is contacted and no operator data is collected.",
+    live: "/nordlink",
+    code: "https://github.com/NoelPerland/portfolio/tree/master/app/nordlink",
+  },
+  "anime-compass": {
+    title: "Anime Compass",
+    goal: "Help someone pick a show for tonight and remember where they stopped watching.",
+    demo: "Choose Short & complete, open a title and save it. In My watchlist, change its status to Watching and update the episode count.",
+    architecture: "The catalog combines search, genre filters and shortcuts for common choices. The watchlist pairs each saved title with a viewing status and episode count. Sorting by episodes left helps surface shows that are close to finished.",
+    decision: "Browsing and tracking answer different questions. I kept discovery controls in the catalog and progress controls in the watchlist. A viewer can save something for later without marking it as started.",
+    evidence: "Saving Cowboy Bebop put it in Plan to watch at zero of 26 episodes. Watchlist data lives in the browser. Use Backup & transfer before changing devices or clearing site data.",
+    live: "https://anime-compass-nov15-lenovo.noel-perland.chatgpt.site/",
+  },
   "calorie-tracker": {
     title: "Calorie Tracker",
     goal: "Keep meal logging and strength training close at hand on a phone.",
+    demo: "Open the guest tracker, log a meal and check the daily total. Edit the portion and compare the result.",
     architecture: "React and TypeScript provide the mobile interface, built with Vite and hosted on GitHub Pages. Guest meals and workouts stay in browser storage. Supabase Auth, Postgres and Realtime support signed-in records across devices.",
     decision: "Guest and account data remain separate. Row-level policies restrict meals, workouts and body-weight records to their owner. Photo analysis runs server-side; ChatGPT logging uses the signed-in user's access token. Nutrition and training values stay editable.",
-    evidence: "The source includes owner-scoped database policies, guest storage, workout logging, barcode lookup and ChatGPT integration. Photo estimates need review. Signed-in integrations and physical iPhone behavior have not been reverified in this portfolio update; clearing browser storage removes guest logs.",
+    evidence: "A guest can keep a meal log on one device. Clearing browser storage removes that history. Photo and barcode results need a portion check, so the app lets the user correct values before saving.",
     live: "https://noelperland.github.io/calorie-tracker/",
     code: "https://github.com/NoelPerland/calorie-tracker",
   },
   "studio-booking": {
     title: "Forma Studio",
     goal: "Make appointment booking clear, while keeping the schedule consistent when customers book at the same time.",
+    demo: "Pick a service, compare open times and review the booking summary before confirming.",
     architecture: "Next.js and TypeScript provide the booking flow and server API. Supabase Postgres stores appointments. Guest capability cookies restrict customers to their own records; a signed staff session unlocks schedule management.",
     decision: "Availability is checked for the chosen service duration in Stockholm time. A database exclusion constraint prevents overlapping appointments for the same staff member across browsers. Public availability exposes busy times without contact details.",
     evidence: "Tests exercise simultaneous requests, customer isolation, cancellation and staff access. This is a fictional studio demo: no emails, payments or real appointments are sent.",
@@ -24,37 +45,41 @@ const projects = {
   },
   "gamepulse": {
     title: "GamePulse",
-    goal: "Find where players stop, retry or struggle in a game session.",
-    architecture: "A Next.js console reads SQL-derived metrics from a Node server and PostgreSQL-compatible store. A Unity client batches events; WebSockets notify connected dashboards after accepted writes.",
-    decision: "Immutable event IDs make retries idempotent. A version check prevents simultaneous remote-configuration edits from silently overwriting each other.",
-    evidence: "Database and browser checks cover ingestion, retries, metrics, reconnects and configuration conflicts. The public site is a read-only demo with labeled synthetic sessions; Unity Editor testing remains open.",
+    goal: "Give everyone the same five daily questions and a separate place to practice.",
+    demo: "Pick the earlier Steam release in Daily Duel. Open the archive and try yesterday’s game, then return to today’s puzzle.",
+    architecture: "Next.js resolves the puzzle date in UTC. A seeded draw selects each round from the catalog. Daily Duel compares releases, Frame Hunt uses images and Studio Call asks who made the game.",
+    decision: "A date and a game mode identify a puzzle. Saving choices under that pair keeps yesterday’s answers separate from today’s, while a separate seed lets players practice.",
+    evidence: "The date parser accepts today and the previous 30 days. Invalid or future dates fall back to today. Daily progress is browser-local. Release comparisons use Steam store dates, which can differ from a game’s original launch.",
     live: "https://gamepulse-noel.vercel.app/",
     code: "https://github.com/NoelPerland/gamepulse",
   },
   "reply-desk": {
     title: "Reply Desk",
     goal: "Turn a customer request into a reviewed reply and trackable next step.",
+    demo: "Try a fictional customer request about a delayed order. Check the priority, edit the reply and export the ticket without sending an email.",
     architecture: "Next.js and TypeScript handle the workspace. Server routes validate bounded input and model output. Supabase stores editable tickets under row-level access rules; an HttpOnly cookie identifies guest work.",
-    decision: "The model drafts; the user edits and chooses status. Provider errors retain the request instead of inventing an answer. Company context stays in browser storage.",
-    evidence: "Validation, provider failure, export and draft-recovery checks pass. Registration stays disabled while real account and confirmation-email flows await verification.",
+    decision: "The draft, priority reasoning and next steps stay editable. A provider failure leaves the request available for retry. The user decides when a ticket is reviewed or done. The app never sends the reply.",
+    evidence: "Guest records expire after 30 days. A separate cookie identifies each guest workspace. The database stores a hash of the guest token. Export Markdown to keep a copy beyond the guest window.",
     live: "https://support-desk-ai-gules.vercel.app/",
     code: "https://github.com/NoelPerland/support-desk-ai",
   },
   "minute-to-action": {
     title: "Minute to Action",
     goal: "Turn rough meeting notes into decisions, actions and unresolved questions.",
+    demo: "Generate the sample plan. Find the privacy review, assign a reviewer and export Markdown to check your edit.",
     architecture: "Next.js and TypeScript provide the journal and action board. Server-side model output is validated before editable records reach Supabase.",
-    decision: "Unknown owners and dates remain unassigned. Only explicit dates drive overdue status. Markdown and CSV exports preserve edits; provider failures keep source notes.",
-    evidence: "Output validation, action state, export and draft-recovery checks pass. Real account login and email delivery remain unverified.",
-    live: "https://minute-to-action.vercel.app/",
+    decision: "The meeting mentions a privacy review without naming a reviewer. I ask the model to leave that owner unassigned and let the user correct the plan before exporting it. Only explicit dates drive overdue status.",
+    evidence: "In the live guest demo, Maya and Leo received their tasks and the privacy review stayed unassigned. I added a reviewer and checked the downloaded Markdown for the edit. AI output still needs human review. Guest records expire after 30 days.",
+    live: "https://minute-to-action.vercel.app/workspace?demo=1",
     code: "https://github.com/NoelPerland/minute-to-action",
   },
   "game-hub": {
     title: "Noel’s Game Hub",
     goal: "Make nine independently built games easy to discover and play.",
+    demo: "Open Hearthline 3D from the launcher, then return and try Cube Attack. Each opens its own game build.",
     architecture: "A Vite launcher collects metadata, thumbnails, source links and release URLs. Each game has its own repository and GitHub Pages deployment.",
     decision: "Games retain their own saves and progression. Release builds use the Pages subfolder base so assets resolve. Browser checks exercise input and outcomes.",
-    evidence: "Nine cards and assets pass checks. Cube has a full keyboard completion check; other games have targeted touch, save and restart checks. Full campaigns and physical devices remain open.",
+    evidence: "The launcher lists nine games, each with a separate release. A working preview verifies discovery only. Input, saves and completion need checks in each game, especially when switching between touch and keyboard.",
     live: "https://noelperland.github.io/noels-game-hub/",
     code: "https://github.com/NoelPerland/noels-game-hub",
   },
@@ -64,18 +89,19 @@ type Slug = keyof typeof projects;
 export function generateStaticParams() { return Object.keys(projects).map(slug => ({ slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  return { title: slug in projects ? `${projects[slug as Slug].title} — Noel Perland` : "Project — Noel Perland" };
+  return { title: Object.hasOwn(projects, slug) ? `${projects[slug as Slug].title} — Noel Perland` : "Project — Noel Perland" };
 }
 export default async function CaseStudy({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (!(slug in projects)) notFound();
+  if (!(Object.hasOwn(projects, slug))) notFound();
   const project = projects[slug as Slug];
   return <><OriginalTheme /><main className="original-portfolio case-study">
     <a className="back" href="/#work">← All work</a>
     <h1>{project.title}</h1><p className="lead">{project.goal}</p>
+    <p className="case-demo"><strong>Try it yourself</strong>{project.demo}</p>
     <h2>How it works</h2><p>{project.architecture}</p>
     <h2>Engineering decisions</h2><p>{project.decision}</p>
     <h2>Evidence and limits</h2><p>{project.evidence}</p>
-    <p className="case-links"><a href={project.live}>Open live project ↗</a><a href={project.code}>Read source ↗</a></p>
+    <p className="case-links"><a href={project.live}>Open live project</a>{"code" in project && <a href={project.code}>Read source</a>}</p>
   </main></>;
 }

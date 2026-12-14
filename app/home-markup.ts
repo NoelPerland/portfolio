@@ -1,11 +1,13 @@
 const projects = [
-  { name: "Anime Compass", image: "/anime-compass.png", width: 1440, height: 900, alt: "Anime Compass discovery homepage with a row of anime posters", summary: "Find anime by mood, keep a watchlist, and pick up at the next episode.", live: "https://anime-compass-nov15-lenovo.noel-perland.chatgpt.site/" },
-  { name: "GamePulse", image: "/gamepulse.png", width: 1440, height: 900, alt: "GamePulse daily duel showing two games side by side", summary: "Play three daily gaming quizzes, revisit missed rounds, and keep a streak.", live: "https://gamepulse-noel.vercel.app/", source: "https://github.com/NoelPerland/gamepulse", notes: "/work/gamepulse" },
-  { name: "Minute to Action", image: "/minute-to-action.png", width: 1440, height: 900, alt: "Minute to Action homepage showing meeting notes beside an editable-output example", summary: "Try a one-minute demo: turn sample notes into a plan, edit an action and export the handoff.", live: "https://minute-to-action.vercel.app/workspace?demo=1", source: "https://github.com/NoelPerland/minute-to-action", notes: "/work/minute-to-action" },
-  { name: "Reply Desk", image: "/reply-desk.png", width: 1440, height: 900, alt: "Reply Desk landing page showing support triage and reply preview", summary: "Triage support requests, reuse your saved replies, and track what needs review.", live: "https://support-desk-ai-gules.vercel.app/", source: "https://github.com/NoelPerland/support-desk-ai", notes: "/work/reply-desk" },
-  { name: "GameHub", image: "/game-hub.png", width: 1440, height: 900, alt: "Noel's Game Hub arcade landing page", summary: "Play original browser games, from quick arcade runs to strategy and survival.", live: "https://noelperland.github.io/noels-game-hub/", source: "https://github.com/NoelPerland/noels-game-hub", notes: "/work/game-hub" },
-  { name: "Calorie Tracker", image: "/calorie-tracker.png", width: 1440, height: 900, alt: "Calorie Tracker nutrition and workout screens framed in two phones", summary: "Review barcode nutrition before logging a meal, reuse past meals, and track workouts.", live: "https://noelperland.github.io/calorie-tracker/", source: "https://github.com/NoelPerland/calorie-tracker", notes: "/work/calorie-tracker" },
+  { name: "Nordlink", discipline: "Telecom · IT operations", image: "/nordlink.png", width: 1440, height: 900, alt: "Nordlink fiber topology and latency chart for a simulated incident in Uppsala", summary: "Trace packet loss on a simulated Swedish fiber network and replay the recovery.", live: "/nordlink", source: "https://github.com/NoelPerland/portfolio/tree/master/app/nordlink", notes: "/work/nordlink" },
+  { name: "Anime Compass", discipline: "Discovery · Watchlists", image: "/anime-compass.png", width: 1440, height: 900, alt: "Anime Compass discovery homepage with a row of anime posters", summary: "Find anime by mood, keep a watchlist, and pick up at the next episode.", live: "https://anime-compass-nov15-lenovo.noel-perland.chatgpt.site/", notes: "/work/anime-compass" },
+  { name: "GamePulse", discipline: "Daily games · Next.js", image: "/gamepulse.png", width: 1440, height: 900, alt: "GamePulse daily duel showing two games side by side", summary: "Play three daily gaming quizzes, revisit missed rounds, and keep a streak.", live: "https://gamepulse-noel.vercel.app/", source: "https://github.com/NoelPerland/gamepulse", notes: "/work/gamepulse" },
+  { name: "Minute to Action", discipline: "AI · Workflow automation", image: "/minute-to-action.png", width: 1440, height: 900, alt: "Minute to Action homepage showing meeting notes beside an editable-output example", summary: "Try a one-minute demo: turn sample notes into a plan, edit an action and export the handoff.", live: "https://minute-to-action.vercel.app/workspace?demo=1", source: "https://github.com/NoelPerland/minute-to-action", notes: "/work/minute-to-action" },
+  { name: "Reply Desk", discipline: "AI · Customer service", image: "/reply-desk.png", width: 1440, height: 900, alt: "Reply Desk landing page showing support triage and reply preview", summary: "Triage support requests, reuse your saved replies, and track what needs review.", live: "https://support-desk-ai-gules.vercel.app/", source: "https://github.com/NoelPerland/support-desk-ai", notes: "/work/reply-desk" },
+  { name: "GameHub", discipline: "Games · Web development", image: "/game-hub.png", width: 1440, height: 900, alt: "Noel's Game Hub arcade landing page", summary: "Play original browser games, from quick arcade runs to strategy and survival.", live: "https://noelperland.github.io/noels-game-hub/", source: "https://github.com/NoelPerland/noels-game-hub", notes: "/work/game-hub" },
+  { name: "Calorie Tracker", discipline: "Health · Mobile web", image: "/calorie-tracker.png", width: 1440, height: 900, alt: "Calorie Tracker nutrition and workout screens framed in two phones", summary: "Review barcode nutrition before logging a meal, reuse past meals, and track workouts.", live: "https://noelperland.github.io/calorie-tracker/", source: "https://github.com/NoelPerland/calorie-tracker", notes: "/work/calorie-tracker" },
 ] as const;
+
 
 const icon = (path: string, className = "") =>
   `<svg class="${className}" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
@@ -43,11 +45,11 @@ ${projects.map((project, index) => {
   const smallImage = project.image.replace(".png", "-640.webp");
   return `<article class="work" aria-labelledby="project-${index}">
     <div class="project-info">
-      <div><h3 id="project-${index}">${project.name}</h3><p class="project-summary">${project.summary}</p></div>
+      <div><span class="project-discipline">${project.discipline}</span><h3 id="project-${index}">${project.name}</h3><p class="project-summary">${project.summary}</p></div>
       <div class="project-links">
         <a class="project-live" href="${project.live}" target="_blank" rel="noreferrer">Live site</a>
         ${"source" in project ? `<a href="${project.source}" target="_blank" rel="noreferrer">GitHub</a>` : ""}
-        ${"notes" in project ? `<a href="${project.notes}">Build notes</a>` : ""}
+        <a href="${project.notes}">Build notes</a>
       </div>
     </div>
     <div class="project-stage">
@@ -60,7 +62,7 @@ ${projects.map((project, index) => {
 </div>
 <div class="slideshow-footer">
 <div class="slide-indicators" role="group" aria-label="Choose a project" hidden>
-  ${projects.map((project, index) => `<button type="button" aria-label="Show ${project.name}" title="${project.name}" aria-controls="featured-work"${index === 0 ? ' aria-current="true"' : ""}></button>`).join("")}
+  ${projects.map((project, index) => `<button type="button" aria-label="Show ${project.name}" title="${project.name}" aria-controls="featured-work"${index === 0 ? ' aria-current="true"' : ""}><span>${project.name}</span></button>`).join("")}
 </div>
     <button type="button" data-rotation hidden aria-label="Pause slideshow" title="Pause slideshow" aria-controls="featured-work">${icon("M9 5v14m6-14v14", "pause-icon")}${icon("m8 5 12 7-12 7Z", "play-icon")}</button>
 </div>
@@ -69,8 +71,8 @@ ${projects.map((project, index) => {
 <section id="xp" class="experience-section" aria-labelledby="experience-title"><div class="wrap"><div class="section-heading"><h2 id="experience-title">Experience & education</h2></div><div class="experience-list"><div class="experience-row"><span>2025–2026</span><h3>Full-stack / AI Architect Intern</h3><p>Eyevinn Technology</p></div><div class="experience-row"><span>2023–2024</span><h3>Frontend Developer Intern</h3><p>Red Capes</p></div><div class="experience-row"><span>2019–present</span><h3>IT Consultant</h3><p>Randstad</p></div><div class="experience-row"><span>2022–2026</span><h3>Full-stack studies</h3><p>Chas Academy / Nackademin</p></div></div></div></section>
 <section id="skills" class="skills-section" aria-labelledby="skills-title"><div class="wrap"><div class="section-heading"><h2 id="skills-title">Skills</h2></div><div class="skill-list">
 <article class="skill-row"><h3>${code} Frontend</h3><div><p class="skill-tools">React · Next.js · TypeScript · Tailwind CSS · accessibility</p><p>I build responsive booking, analytics, and mobile logging flows for keyboard and touch.</p><a class="skill-proof" href="/work/calorie-tracker">Inside Calorie Tracker ${external}</a></div></article>
-<article class="skill-row"><h3>${data} Backend</h3><div><p class="skill-tools">Node.js · PostgreSQL · MongoDB · Supabase · Docker · Kubernetes</p><p>I build dependable data and APIs for booking, private records, and game analytics.</p><a class="skill-proof" href="/work/gamepulse">Inside GamePulse ${external}</a></div></article>
-<article class="skill-row"><h3>${data} IT Operations</h3><div><p class="skill-tools">Active Directory · Google Enterprise · Microsoft Azure · Microsoft 365 · IT infrastructure</p><p>I handled hands-on infrastructure work during device rollouts, from configuring PC BIOS settings to enrolling Macs and Windows computers for enterprise use.</p></div></article>
+<article class="skill-row"><h3>${data} Backend</h3><div><p class="skill-tools">Node.js · PostgreSQL · MongoDB · Supabase · Docker · Kubernetes</p><p>I build dependable data and APIs for booking, private records and daily quizzes.</p><a class="skill-proof" href="/work/gamepulse">Inside GamePulse ${external}</a></div></article>
+<article class="skill-row"><h3>${data} IT Operations</h3><div><p class="skill-tools">Active Directory · Google Enterprise · Microsoft Azure · Microsoft 365 · IT infrastructure</p><p>I handled hands-on infrastructure work during device rollouts, from configuring PC BIOS settings to enrolling Macs and Windows computers for enterprise use.</p><a class="skill-proof" href="/nordlink">Explore the network simulator</a></div></article>
 <article class="skill-row"><h3>${spark} AI</h3><div><p class="skill-tools">Codex · AI QA · MCP · structured output · validation</p><p>I build AI features with clear outputs, reviewable results, and practical quality checks.</p><a class="skill-proof" href="/work/minute-to-action">Inside Minute to Action ${external}</a></div></article>
 </div></div></section>
 </main>

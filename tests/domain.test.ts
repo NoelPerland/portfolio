@@ -1,3 +1,4 @@
+import { routes, sample } from "../app/nordlink/model";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -67,4 +68,16 @@ test("exports preserve edits and checklist completion", () => {
   const markdown = exportMarkdown(r);
   assert.match(markdown, /- \[x\] Test the form — Leo · Friday/);
   assert.match(markdown, /Analytics\?/);
+});
+
+test("Nordlink replays only the Uppsala incident and keeps telemetry within capacity", () => {
+  for (let t = 0; t <= 60; t++) {
+    routes.forEach(({ capacity }, i) => {
+      const reading = sample(i, t);
+      assert.deepEqual(reading, sample(i, t));
+      assert.equal(reading.degraded, i === 0 && t >= 30 && t < 46);
+      assert.ok(reading.traffic >= 0 && reading.traffic <= capacity);
+      assert.ok(reading.loss >= 0 && reading.loss <= 100);
+    });
+  }
 });

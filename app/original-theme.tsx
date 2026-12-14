@@ -103,13 +103,13 @@ export default function OriginalTheme() {
         outgoing.hidden = true;
       } else {
         outgoing.inert = true;
-        const timing = { duration: 620, easing: "cubic-bezier(.33, .85, .3, 1)" };
+        const timing = { duration: 430, easing: "cubic-bezier(.33, .85, .3, 1)" };
         const exit = outgoing.animate(
-          [{ transform: "translateX(0)" }, { transform: `translateX(${-direction * 103}%)` }],
+          [{ opacity: 1 }, { opacity: 0, transform: `translateX(${-direction * 12}px)` }],
           timing,
         );
         const enter = incoming.animate(
-          [{ transform: `translateX(${direction * 103}%)` }, { transform: "translateX(0)" }],
+          [{ opacity: 0, transform: `translateX(${direction * 16}px)` }, { opacity: 1, transform: "translateX(0)" }],
           timing,
         );
         settleSlide = () => {
@@ -160,6 +160,12 @@ export default function OriginalTheme() {
     };
     previous.addEventListener("click", () => step(-1), options);
     next.addEventListener("click", () => step(1), options);
+    indicators.addEventListener("keydown", event => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      step(event.key === "ArrowRight" ? 1 : -1);
+      dots[current].focus({ preventScroll: true });
+    }, options);
     dots.forEach((dot, index) => {
       dot.addEventListener("click", () => {
         move(index, index > current ? 1 : -1, true);
