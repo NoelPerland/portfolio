@@ -239,7 +239,7 @@ html.orbit-active {
   width: clamp(165px, 30vw, 390px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #162f59 url("/orbit-earth.webp") center / 130% no-repeat;
+  background: #162f59 radial-gradient(circle at 30% 26%, transparent 18%, #06162833 46%, #020814eb 83%), url("/earth-surface.webp") 54% 46% / cover no-repeat;
   box-shadow: 0 0 1px 2px #b5daff80, 0 0 35px #6aaaff85, 0 0 100px #5274dd6b;
   animation: orbit-earth var(--flight-time) both;
 }
@@ -281,7 +281,7 @@ html.orbit-active {
   42% { opacity: 1 }
   58% { transform: translate(2vw, 1vh) rotate(12deg) scale(.94); opacity: 1 }
   73% { opacity: 1 }
-  87%, 100% { transform: translate(-18vw, -8vh) rotate(52deg) scale(4.3); opacity: 0 }
+  87%, 100% { transform: translate(-18vw, -8vh) rotate(52deg) scale(1.25); opacity: 0 }
 }
 @keyframes orbit-reentry {
   0%, 57%, 100% { opacity: 0 }
@@ -310,3 +310,10 @@ html.orbit-active {
     }
   }
 }
+
+.original-portfolio .hero-actions a { border-radius:999px; padding-inline:24px; }
+.original-portfolio .about-actions>a { width:44px; height:44px; padding:0; justify-content:center; border-radius:50%; }
+.original-portfolio .work-section>.wrap { position:relative; }
+.original-portfolio .carousel-controls :is([data-previous],[data-next]) { position:absolute; top:55%; z-index:2; box-shadow:0 2px 8px #0003; }
+.original-portfolio [data-previous] { left:0; }
+.original-portfolio [data-next] { right:0; }
