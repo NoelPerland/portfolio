@@ -24,17 +24,15 @@ const contacts = `<div class="about-actions"><a href="mailto:noel.perland@gmail.
 
 export const homeMarkup = `<a class="skip-link" href="#main-content">Skip to content</a>
 <nav class="site-nav" aria-label="Main navigation"><div class="bar">
-  <a class="brand" href="#top" aria-label="Noel Perland, back to top"><span class="brand-mark">NP</span><span>Noel Perland</span></a>
   <div class="nav-links"><a href="#work">Work</a><a href="#about">About</a><a href="#skills">Skills</a><a href="#contact">Contact</a></div>
   <div class="nav-actions"><button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch theme"><svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="moon-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M20 15.3A8 8 0 0 1 8.7 4a7 7 0 1 0 11.3 11.3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="orbit-toggle" type="button" aria-label="Launch into space" title="Launch into space" hidden>${rocket}</button></div>
 </div></nav>
 <main id="main-content" tabindex="-1">
-<header class="hero" id="top"><div class="wrap"><div class="hero-grid"><div class="hero-main"><h1><span>Noel</span><span>Perland</span></h1><p class="hero-position">IT Consultant &amp; Full-Stack Developer</p></div><div class="hero-aside"><p class="hero-role">IT support experience. Software development skills.</p><p>My background spans enterprise IT support, web development and automation. I’m interested in IT operations, systems engineering and cybersecurity, alongside software development.</p><div class="hero-actions"><a href="#work">Explore the work</a></div></div></div></div></header>
+<header class="hero" id="top"><div class="wrap"><div class="hero-grid"><div class="hero-main"><h1><span>Noel</span><span>Perland</span></h1><p class="hero-position">IT Consultant &amp; Full-Stack Developer</p></div><div class="hero-aside"><p class="hero-role">I help people get more from the systems they use.</p><p>My work spans enterprise IT support, web development and automation. I’m especially interested in reliable infrastructure and cybersecurity.</p><div class="hero-actions"><a href="#work">Explore the work</a></div></div></div></div></header>
 <section id="work" class="work-section" aria-labelledby="work-title"><div class="wrap"><div class="section-heading work-heading">
   <h2 id="work-title">Selected work.</h2>
 </div>
   <div class="carousel-controls" role="group" aria-label="Browse projects" hidden>
-    <button type="button" data-rotation aria-label="Pause slideshow" title="Pause slideshow" aria-controls="featured-work">${icon("M9 5v14m6-14v14", "pause-icon")}${icon("m8 5 12 7-12 7Z", "play-icon")}</button>
     <button type="button" data-previous aria-label="Previous project" aria-controls="featured-work">${icon("M19 12H5m7-7-7 7 7 7")}</button>
     <button type="button" data-next aria-label="Next project" aria-controls="featured-work">${icon("M5 12h14m-7-7 7 7-7 7")}</button>
   </div>
@@ -60,8 +58,11 @@ ${projects.map((project, index) => {
   </article>`;
 }).join("\n")}
 </div>
+<div class="slideshow-footer">
 <div class="slide-indicators" role="group" aria-label="Choose a project" hidden>
   ${projects.map((project, index) => `<button type="button" aria-label="Show ${project.name}" title="${project.name}" aria-controls="featured-work"${index === 0 ? ' aria-current="true"' : ""}></button>`).join("")}
+</div>
+    <button type="button" data-rotation hidden aria-label="Pause slideshow" title="Pause slideshow" aria-controls="featured-work">${icon("M9 5v14m6-14v14", "pause-icon")}${icon("m8 5 12 7-12 7Z", "play-icon")}</button>
 </div>
 </div></section>
 <section id="about" class="portfolio-about" aria-labelledby="about-title"><div class="wrap about"><div class="about-copy"><h2 id="about-title">What I like to work on</h2><p>I love building apps from scratch and figuring out how all the pieces fit together. I’m a quick learner, and I have the most fun trying a new framework or getting hands-on with AI and agents. That curiosity extends to hardware, IT operations and cybersecurity. I like learning how systems are kept reliable and secure.</p>${contacts}</div><div class="about-photo"><img src="/noel-portrait.webp" srcset="/noel-portrait-400.webp 400w, /noel-portrait.webp 800w" sizes="(max-width: 800px) 360px, 440px" width="800" height="800" decoding="async" alt="Noel Perland portrait in an autumn park" loading="lazy"></div></div></section>
@@ -69,7 +70,7 @@ ${projects.map((project, index) => {
 <section id="skills" class="skills-section" aria-labelledby="skills-title"><div class="wrap"><div class="section-heading"><h2 id="skills-title">Skills</h2></div><div class="skill-list">
 <article class="skill-row"><h3>${code} Frontend</h3><div><p class="skill-tools">React · Next.js · TypeScript · Tailwind CSS · accessibility</p><p>I build responsive booking, analytics, and mobile logging flows for keyboard and touch.</p><a class="skill-proof" href="/work/calorie-tracker">Inside Calorie Tracker ${external}</a></div></article>
 <article class="skill-row"><h3>${data} Backend</h3><div><p class="skill-tools">Node.js · PostgreSQL · MongoDB · Supabase · Docker · Kubernetes</p><p>I build dependable data and APIs for booking, private records, and game analytics.</p><a class="skill-proof" href="/work/gamepulse">Inside GamePulse ${external}</a></div></article>
-<article class="skill-row"><h3>${data} IT Operations</h3><div><p class="skill-tools">Active Directory · Google Enterprise · Microsoft Azure · IT infrastructure</p><p>At Randstad, I worked across enterprise identity, cloud services and IT infrastructure. I used Active Directory, Google Enterprise and Microsoft Azure in my consulting work and helped users troubleshoot the systems they relied on every day.</p></div></article>
+<article class="skill-row"><h3>${data} IT Operations</h3><div><p class="skill-tools">Active Directory · Google Enterprise · Microsoft Azure · Microsoft 365 · IT infrastructure</p><p>I traced issues to their source, explained fixes clearly and helped teams get back to work quickly.</p></div></article>
 <article class="skill-row"><h3>${spark} AI</h3><div><p class="skill-tools">Codex · AI QA · MCP · structured output · validation</p><p>I build AI features with clear outputs, reviewable results, and practical quality checks.</p><a class="skill-proof" href="/work/minute-to-action">Inside Minute to Action ${external}</a></div></article>
 </div></div></section>
 </main>

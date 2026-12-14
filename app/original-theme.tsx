@@ -48,7 +48,7 @@ export default function OriginalTheme() {
     const controls = work?.querySelector<HTMLElement>(".carousel-controls");
     const previous = controls?.querySelector("[data-previous]");
     const next = controls?.querySelector("[data-next]");
-    const rotation = controls?.querySelector<HTMLButtonElement>("[data-rotation]");
+    const rotation = work?.querySelector<HTMLButtonElement>("[data-rotation]");
     const indicators = work?.querySelector<HTMLElement>(".slide-indicators");
     const dots = [...(indicators?.querySelectorAll("button") ?? [])];
     const projects = [...(gallery?.querySelectorAll<HTMLElement>(".work") ?? [])];
@@ -192,6 +192,7 @@ export default function OriginalTheme() {
       dots[0]?.setAttribute("aria-current", "true");
       controls.hidden = true;
       indicators.hidden = true;
+      rotation.hidden = true;
       status.textContent = "";
     };
   }, []);
