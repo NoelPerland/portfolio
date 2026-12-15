@@ -184,6 +184,10 @@ try {
 
     const monitor = await browser.newPage({viewport:{width:360,height:640}});
     await monitor.goto(base+'/nordlink');
+    if (await monitor.locator('.dashboard').count()) {
+      await monitor.locator('.lablink').click();
+      await monitor.waitForURL('**/nordlink/lab');
+    }
     await monitor.getByRole('button',{name:/Visby/}).click();
     assert.equal(await monitor.locator('.nl-details h2').innerText(),'Visby');
     await monitor.getByRole('button',{name:/Uppsala/}).click();
