@@ -21,7 +21,7 @@ The homepage works without secrets. For the legacy AI routes, copy `.env.example
 
 | Project | Live app | Source |
 | --- | --- | --- |
-| Nordlink | [Interactive simulation](https://noelperland.vercel.app/nordlink) | [Dashboard source](app/nordlink) |
+| Nordlink | [Network dashboard](https://noelperland.vercel.app/nordlink) | [Nordlink source](https://github.com/NoelPerland/nordlink) |
 | Anime Compass | [Open app](https://anime-compass-nov15-lenovo.noel-perland.chatgpt.site/) | Sites publication |
 | Reply Desk | [Open app](https://support-desk-ai-gules.vercel.app/) | [support-desk-ai](https://github.com/NoelPerland/support-desk-ai) |
 | Forma Studio | [Open app](https://studio-booking-gules.vercel.app/) | [studio-booking](https://github.com/NoelPerland/studio-booking) |
@@ -39,7 +39,7 @@ As of 30 October 2026, standalone guest flows passed real AI generation, saved e
 
 The homepage has production-build, desktop/phone/rotation, theme persistence, CV and legacy-route checks. Physical-device coverage remains limited. The original Liivo URL is independently hosted; the Vercel URL above is the maintained release.
 
-The homepage features seven projects in a carousel: Nordlink, Anime Compass, GamePulse, Minute to Action, Reply Desk, GameHub, and Calorie Tracker. Each has an explicit live action; public GitHub sources and build notes are linked where available. Anime Compass uses its existing Sites publication. GamePulse serves daily quizzes. Nordlink runs a deterministic fiber incident simulation in the browser without contacting network devices. Skills lists tools, explanations, and evidence without a carousel or decorative numbers. The portfolio retains the portrait, CV, experience, contact details, and persistent system-aware theme switch. `app/home-markup.ts` contains static content, `app/exhibition.css` scopes its visual system, and `app/original-theme.tsx` handles the theme. Legacy application and Forma Studio build-note routes remain available.
+The homepage features seven projects in a carousel: Nordlink, Anime Compass, GamePulse, Minute to Action, Reply Desk, GameHub, and Calorie Tracker. Each has an explicit live action; public GitHub sources and build notes are linked where available. Anime Compass uses its existing Sites publication. GamePulse serves daily quizzes. Nordlink tracks Swedish internet disruptions and keeps its fictional fiber replay in Lab. Skills lists tools, explanations, and evidence without a carousel or decorative numbers. The portfolio retains the portrait, CV, experience, contact details, and persistent system-aware theme switch. `app/home-markup.ts` contains static content, `app/exhibition.css` scopes its visual system, and `app/original-theme.tsx` handles the theme. Legacy application and Forma Studio build-note routes remain available.
 
 
 ## Reply Desk
@@ -120,3 +120,9 @@ Run `npm run build` then `npm run test:browser` with Chrome installed. The brows
 
 - Earth: [The Blue Marble, Apollo 17](https://science.nasa.gov/svs/the-blue-marble-from-apollo-17-101/), NASA.
 - Background: [Webb Reveals the Carina Nebula](https://science.nasa.gov/image-detail/web-first-images-release/), NASA, ESA, CSA and STScI.
+
+## Nordlink integration
+
+Set `NORDLINK_ORIGIN` to the standalone HTTPS origin without a path. Set `NORDLINK_PROXY_SECRET` to the same high-entropy server secret in both Vercel projects. Use a separate value from Nordlink’s database report secret. Rebuild after changing the origin. Without the origin, the portfolio serves its original local replay at `/nordlink`.
+
+The external rewrites cover the dashboard, Lab, providers, APIs and /nordlink-static assets. The reports handler forwards only the Nordlink reporter cookie and signs the Vercel client address for rate limits. Check provider deep links, map loading, duplicate reports and cookie isolation on a preview before releasing.

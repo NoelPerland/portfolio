@@ -6,13 +6,13 @@ import "../../exhibition.css";
 const projects = {
   "nordlink": {
     title: "Nordlink",
-    goal: "How do you tell whether a fiber incident is still affecting traffic after someone picks up the alert?",
-    demo: "Select Uppsala, switch to packet loss and acknowledge the alert. Press Play. At 09:46 UTC the readings recover and the incident clears.",
-    architecture: "A TypeScript simulation generates one sample per minute for six fictional links to Stockholm. React renders the same readings in a network diagram, a 30-minute SVG chart and a timeline. Each link’s capacity and utilization determine its contribution to total throughput.",
-    decision: "Acknowledging an incident records a human action. Only the readings determine link health. A link is degraded at 1% packet loss or 30 ms latency. Seeking back before an acknowledgement removes it so the replay stays consistent.",
-    evidence: "Compare Uppsala with Visby during the spike. Only Uppsala crosses the thresholds. Replay the same minute to reproduce the measurements. The network, thresholds and traffic are illustrative. No device is contacted and no operator data is collected.",
+    goal: "Help people in Sweden tell a local connection issue from a wider internet disruption.",
+    demo: "Search for a provider, compare recent reports and run a quick connection check. Open Lab to replay a fictional packet loss incident in Uppsala.",
+    architecture: "A standalone Next.js app serves both addresses. The portfolio proxies Nordlink pages and signs requests to submit reports. A single database stores reports from both sites.",
+    decision: "A burst of community reports can suggest an outage. The dashboard keeps those signals separate from source data and from the fictional traffic in Lab.",
+    evidence: "In Lab, acknowledge the Uppsala incident and play through recovery. Only the simulated timeline changes. The dashboard still shows the same public reports.",
     live: "/nordlink",
-    code: "https://github.com/NoelPerland/portfolio/tree/master/app/nordlink",
+    code: "https://github.com/NoelPerland/nordlink",
   },
   "anime-compass": {
     title: "Anime Compass",
