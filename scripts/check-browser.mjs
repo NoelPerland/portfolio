@@ -49,14 +49,18 @@ try {
     for (const [width, height] of [[1366,768],[1920,1080],[390,844],[360,640],[844,390]]) {
       await home.setViewportSize({width,height});
       await home.goto(base);
-      assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Nordlink','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
+      assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Nordlink','ABYSS — Signal Lost','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
       await home.getByRole('button',{name:'Next project'}).waitFor();
       assert.equal(await home.locator('.work:visible:not([inert])').count(),1);
+      const abyss = home.locator('.work').nth(1);
+      assert.equal(await abyss.locator('.project-live').getAttribute('href'), 'https://abyss-signal-lost.vercel.app');
+      assert.equal(await abyss.locator('.project-links a').last().getAttribute('href'), '/work/abyss-signal-lost');
+      assert.equal(await home.locator('.project-discipline').count(), 0);
       const arrows = await home.locator('.carousel-controls').boundingBox();
       const gallery = await home.locator('.works').boundingBox();
       const dots = await home.locator('.slide-indicators').boundingBox();
       assert(arrows.y + arrows.height <= gallery.y && dots.y >= gallery.y + gallery.height, 'Arrows above, dots below');
-      assert.equal(await home.locator('.work').nth(2).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
+      assert.equal(await home.locator('.work').nth(3).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
       assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes',includeHidden:true}).getAttribute('href'),'/work/calorie-tracker');
       assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
       assert.equal(await home.locator('.skill-row:visible').count(),4);
@@ -87,13 +91,13 @@ try {
         assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal page overflow');
         const next = home.getByRole('button',{name:'Next project'});
         const slideSize = await home.locator('.work:visible:not([inert])').evaluate(el => [el.offsetWidth,el.offsetHeight,el.querySelector('.project-stage').offsetTop]);
-        for (const title of ['Nordlink','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']) {
+        for (const title of ['Nordlink','ABYSS — Signal Lost','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']) {
           const project = home.locator('.work:visible:not([inert])');
           assert.equal(await project.locator('h3').textContent(), title);
           assert.deepEqual(await project.evaluate(el => [el.offsetWidth,el.offsetHeight,el.querySelector('.project-stage').offsetTop]),slideSize,title + ' shares slide dimensions');
           assert.equal(await home.locator('.slide-indicators [aria-current]').getAttribute('aria-label'), 'Show ' + title);
           const links = await project.locator('.project-links a').evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
-          assert.equal(links.length, title === 'Anime Compass' ? 2 : 3);
+          assert.equal(links.length, ['Anime Compass', 'ABYSS — Signal Lost'].includes(title) ? 2 : 3);
           assert(links.every(top => Math.abs(top - links[0]) < 1), title + ' links share one row');
           await project.locator('img').scrollIntoViewIfNeeded();
           await project.locator('img').evaluate(image => image.decode());
@@ -135,7 +139,7 @@ try {
     }
     const noJs=await browser.newContext({javaScriptEnabled:false});
     const fallback=await noJs.newPage();await fallback.goto(base);
-    assert.equal(await fallback.locator('.work:visible:not([inert])').count(),7,'Every project is readable without JavaScript');
+    assert.equal(await fallback.locator('.work:visible:not([inert])').count(),8,'Every project is readable without JavaScript');
     assert.equal(await fallback.locator('.skill-row:visible').count(),4);
     await noJs.close();
     const blocked=await browser.newContext();await blocked.addInitScript(()=>{Storage.prototype.getItem=()=>{throw new Error('Storage disabled')};Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});
@@ -161,21 +165,21 @@ try {
     await carousel.locator('#work').scrollIntoViewIfNeeded();
     await carousel.getByRole('button',{name:'Pause slideshow'}).waitFor();
     await carousel.clock.runFor(7200);
-    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Anime Compass','Idle carousel advances');
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'ABYSS — Signal Lost','Idle carousel advances');
     await carousel.getByRole('button',{name:'Pause slideshow'}).click();
     await carousel.mouse.move(2, 2);
     await carousel.clock.fastForward(8000);
-    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Anime Compass','Pause stops autoplay');
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'ABYSS — Signal Lost','Pause stops autoplay');
     await carousel.getByRole('button',{name:'Play slideshow'}).click();
     await carousel.mouse.move(2, 2);
     await carousel.clock.runFor(7200);
-    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'GamePulse','Play resumes autoplay');
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Anime Compass','Play resumes autoplay');
     await carousel.getByRole('button',{name:'Show Calorie Tracker'}).click();
     assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Calorie Tracker','Dots select a slide');
     await carousel.getByRole('button',{name:'Show Calorie Tracker'}).press('ArrowRight');
     assert.equal(await carousel.locator('.slide-indicators :focus').getAttribute('aria-label'),'Show Nordlink');
     const notes = await carousel.locator('.project-links a[href^="/work/"]').evaluateAll(links => links.map(a => a.href));
-    assert.equal(new Set(notes).size,7);
+    assert.equal(new Set(notes).size,8);
     for (const url of notes) {
       const response = await fetch(url);
       assert(response.ok && (await response.text()).includes('Try it yourself'), url);
@@ -211,7 +215,7 @@ try {
     await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:280,y}]});
     await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:170,y}]});
     await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    await touchPage.locator('.work:visible:not([inert])').getByRole('heading',{name:'Anime Compass'}).waitFor();
+    await touchPage.locator('.work:visible:not([inert])').getByRole('heading',{name:'ABYSS — Signal Lost'}).waitFor();
     await touchPage.close();
 
     await home.emulateMedia({reducedMotion:'reduce'});await home.goto(base);

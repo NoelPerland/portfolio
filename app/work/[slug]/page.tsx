@@ -14,6 +14,15 @@ const projects = {
     live: "/nordlink",
     code: "https://github.com/NoelPerland/nordlink",
   },
+  "abyss-signal-lost": {
+    title: "ABYSS — Signal Lost",
+    goal: "Find a lost signal from the pilot’s seat of a submarine.",
+    demo: "Choose Begin Dive. Once the distress signal appears, hold R for flight assist. Press E when the marker turns mint to link up.",
+    architecture: "I built the underwater models in Blender and rendered the scene with Three.js and WebGL. Web Audio handles sound in the browser.",
+    decision: "A school of fish can fill the cockpit window. I used instancing to draw repeated models together and culling to skip objects outside the camera’s view.",
+    evidence: "Release R to coast or use a movement key to take control. The game needs a keyboard, a mouse and a browser with WebGL 2 support.",
+    live: "https://abyss-signal-lost.vercel.app",
+  },
   "anime-compass": {
     title: "Anime Compass",
     goal: "Help someone pick a show for tonight and remember where they stopped watching.",
