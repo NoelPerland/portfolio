@@ -49,7 +49,7 @@ try {
     for (const [width, height] of [[1366,768],[1920,1080],[390,844],[360,640],[844,390]]) {
       await home.setViewportSize({width,height});
       await home.goto(base);
-      assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Nordlink','ABYSS — Signal Lost','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
+      assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Nordlink','ABYSS — Signal Lost','Bloomdrift','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
       await home.getByRole('button',{name:'Next project'}).waitFor();
       assert.equal(await home.locator('.work:visible:not([inert])').count(),1);
       const abyss = home.locator('.work').nth(1);
@@ -60,7 +60,7 @@ try {
       const gallery = await home.locator('.works').boundingBox();
       const dots = await home.locator('.slide-indicators').boundingBox();
       assert(arrows.y + arrows.height <= gallery.y && dots.y >= gallery.y + gallery.height, 'Arrows above, dots below');
-      assert.equal(await home.locator('.work').nth(3).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
+      assert.equal(await home.locator('.work').nth(4).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
       assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes',includeHidden:true}).getAttribute('href'),'/work/calorie-tracker');
       assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
       assert.equal(await home.locator('.skill-row:visible').count(),4);
@@ -70,6 +70,14 @@ try {
       assert.equal(await home.locator('html').getAttribute('data-theme'), 'dark', 'Saved theme survives reload');
       for (const theme of ['dark','light']) {
         if (theme === 'light') await home.locator('.theme-toggle').click();
+        const tags = home.locator('.skill-tools > li');
+        assert.equal(await tags.count(), 22);
+        assert(await tags.evaluateAll(items => items.every(item => {
+          const style = getComputedStyle(item);
+          return style.listStyleType === 'none' && style.textShadow === 'none'
+            && parseFloat(style.borderRadius) >= item.offsetHeight / 2
+            && item.getBoundingClientRect().right <= innerWidth && !/[·•]/.test(item.textContent);
+        })), 'Skills wrap as bullet-free pills inside the viewport');
         await home.mouse.move(0, 0);
         assert.equal(await home.locator('.theme-toggle').getAttribute('aria-label'), `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
         assert(await home.locator(theme === 'dark' ? '.sun-icon' : '.moon-icon').isVisible(), 'Icon describes the destination theme');
@@ -91,7 +99,7 @@ try {
         assert(await home.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal page overflow');
         const next = home.getByRole('button',{name:'Next project'});
         const slideSize = await home.locator('.work:visible:not([inert])').evaluate(el => [el.offsetWidth,el.offsetHeight,el.querySelector('.project-stage').offsetTop]);
-        for (const title of ['Nordlink','ABYSS — Signal Lost','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']) {
+        for (const title of ['Nordlink','ABYSS — Signal Lost','Bloomdrift','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']) {
           const project = home.locator('.work:visible:not([inert])');
           assert.equal(await project.locator('h3').textContent(), title);
           assert.deepEqual(await project.evaluate(el => [el.offsetWidth,el.offsetHeight,el.querySelector('.project-stage').offsetTop]),slideSize,title + ' shares slide dimensions');
@@ -139,7 +147,7 @@ try {
     }
     const noJs=await browser.newContext({javaScriptEnabled:false});
     const fallback=await noJs.newPage();await fallback.goto(base);
-    assert.equal(await fallback.locator('.work:visible:not([inert])').count(),8,'Every project is readable without JavaScript');
+    assert.equal(await fallback.locator('.work:visible:not([inert])').count(),9,'Every project is readable without JavaScript');
     assert.equal(await fallback.locator('.skill-row:visible').count(),4);
     await noJs.close();
     const blocked=await browser.newContext();await blocked.addInitScript(()=>{Storage.prototype.getItem=()=>{throw new Error('Storage disabled')};Storage.prototype.setItem=()=>{throw new Error('Storage disabled')};});
@@ -173,13 +181,13 @@ try {
     await carousel.getByRole('button',{name:'Play slideshow'}).click();
     await carousel.mouse.move(2, 2);
     await carousel.clock.runFor(7200);
-    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Anime Compass','Play resumes autoplay');
+    assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Bloomdrift','Play resumes autoplay');
     await carousel.getByRole('button',{name:'Show Calorie Tracker'}).click();
     assert.equal(await carousel.locator('.work:visible:not([inert]) h3').textContent(),'Calorie Tracker','Dots select a slide');
     await carousel.getByRole('button',{name:'Show Calorie Tracker'}).press('ArrowRight');
     assert.equal(await carousel.locator('.slide-indicators :focus').getAttribute('aria-label'),'Show Nordlink');
     const notes = await carousel.locator('.project-links a[href^="/work/"]').evaluateAll(links => links.map(a => a.href));
-    assert.equal(new Set(notes).size,8);
+    assert.equal(new Set(notes).size,9);
     for (const url of notes) {
       const response = await fetch(url);
       assert(response.ok && (await response.text()).includes('Try it yourself'), url);
