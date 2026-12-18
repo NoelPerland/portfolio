@@ -348,13 +348,15 @@ html.orbit-active {
   .original-portfolio [data-previous] { left:10px }
   .original-portfolio [data-next] { right:10px }
   .original-portfolio .slideshow-footer {flex-direction:column;gap:8px;min-height:96px;justify-content:flex-start}
+  .original-portfolio .slide-indicators {max-width:100%;flex-wrap:wrap}
   .original-portfolio .slide-indicators button {width:44px;height:44px}
 }
 .case-study .case-demo {padding:22px;border-radius:18px;background:var(--paper);margin-top:32px}
 .case-study .case-demo strong {display:block;margin-bottom:6px}
 .case-study h1 {overflow-wrap:anywhere;font-size:clamp(36px,7vw,94px)}
 
-@media(max-width:356px){.original-portfolio .slide-indicators {width:176px;flex-wrap:wrap}.original-portfolio [data-previous]{left:4px}.original-portfolio [data-next]{right:4px}}
+@media(max-width:450px){.original-portfolio .slide-indicators {width:220px}}
+@media(max-width:356px){.original-portfolio [data-previous]{left:4px}.original-portfolio [data-next]{right:4px}}
 
 @media(any-pointer:coarse){
  .original-portfolio :is(.nav-links a,.skill-proof,.back,.case-links a,.slide-indicators button){display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}

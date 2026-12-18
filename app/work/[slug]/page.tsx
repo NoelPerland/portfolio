@@ -23,6 +23,16 @@ const projects = {
     evidence: "Play on a computer with a keyboard, a mouse and a browser that supports WebGL 2.",
     live: "https://abyss-signal-lost.vercel.app",
   },
+  "bloomdrift": {
+    title: "Bloomdrift",
+    goal: "Survive a three-minute dive with one control. You steer the jellyfish.",
+    demo: "Drag or use the arrow keys to collect pearls. Pick Halo at a level-up if it appears, then swim close enough for the orbiting blade to hit a swarm.",
+    architecture: "One HTML file contains the game, artwork and sound. Canvas draws the reef and creatures. Web Audio generates the notes you hear as you collect pearls.",
+    decision: "I made attacks automatic so you can focus on where to swim. A gold relic heals you, but reaching it can mean crossing a swarm.",
+    evidence: "Defeat the Crown to unlock Abyss mode. Your best score and wins stay in this browser. Clearing site data resets them.",
+    live: "/bloomdrift.html",
+    code: "https://github.com/NoelPerland/portfolio/blob/master/public/bloomdrift.html",
+  },
   "anime-compass": {
     title: "Anime Compass",
     goal: "Help someone pick a show for tonight and remember where they stopped watching.",
