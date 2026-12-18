@@ -16,11 +16,11 @@ const projects = {
   },
   "abyss-signal-lost": {
     title: "ABYSS — Signal Lost",
-    goal: "Find a lost signal from the pilot’s seat of a submarine.",
-    demo: "Choose Begin Dive. Once the distress signal appears, hold R for flight assist. Press E when the marker turns mint to link up.",
-    architecture: "I built the underwater models in Blender and rendered the scene with Three.js and WebGL. Web Audio handles sound in the browser.",
-    decision: "A school of fish can fill the cockpit window. I used instancing to draw repeated models together and culling to skip objects outside the camera’s view.",
-    evidence: "Release R to coast or use a movement key to take control. The game needs a keyboard, a mouse and a browser with WebGL 2 support.",
+    goal: "Photograph your own wreck before it happens.",
+    demo: "Use temporal sonar to see the same spot 24 hours earlier or 12 minutes ahead.",
+    architecture: "Frame the wreck and take a photo. Your dive journal saves the shot as evidence.",
+    decision: "I tied the escape route to the evidence in your journal. A single photo can change the way out.",
+    evidence: "Play on a computer with a keyboard, a mouse and a browser that supports WebGL 2.",
     live: "https://abyss-signal-lost.vercel.app",
   },
   "anime-compass": {
