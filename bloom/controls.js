@@ -1,0 +1,645 @@
+const panel = $("panel")
+let dismiss = null,
+  focusBefore = null
+function button(label, fn, style = "", disabled = false) {
+  let el = document.createElement("button")
+  el.className = style
+  el.innerHTML = label
+  el.disabled = disabled
+  el.onclick = fn
+  return el
+}
+function menu(title, desc, close, choices = [], buttons = []) {
+  keys.clear()
+  drag = null
+  mode = "menu"
+  dismiss = close
+  if (!panel.open) focusBefore = document.activeElement
+  panel.innerHTML = '<h2 id="heading" tabindex="-1">' + title + "</h2><p>" + desc + "</p>"
+  panel.append(...choices)
+  const row = document.createElement("div")
+  row.className = "row"
+  row.append(...buttons)
+  panel.append(row)
+  if (!panel.open) panel.showModal()
+  panel.scrollTop = 0
+  const first = panel.querySelector("button:not(:disabled)")
+  if (first) first.focus({ preventScroll: true })
+}
+function shut() {
+  panel.close()
+  dismiss = null
+  if (focusBefore?.isConnected) focusBefore.focus({ preventScroll: true })
+}
+panel.oncancel = (e) => {
+  e.preventDefault()
+  dismiss?.()
+}
+function display(game) {
+  $("home").hidden = $("extra").hidden = game
+  $("hud").hidden = $("pause").hidden = !game
+}
+function home() {
+  if (active) save()
+  active = false
+  shut()
+  mode = "home"
+  display(false)
+  setSea(0)
+  $("begin").textContent = saved ? "Continue dive" : "Begin dive"
+  $("toast").hidden = true
+}
+function resumePlay() {
+  shut()
+  document.activeElement?.blur()
+  mode = "play"
+  display(true)
+  keys.clear()
+  drag = null
+  updateHUD()
+  save()
+}
+function soundIcon() {
+  $("audio").setAttribute("aria-label", muted ? "Enable audio" : "Mute audio")
+  $("audio").innerHTML =
+    '<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="' +
+    (muted ? "M16 10L21 15M21 10L16 15" : "M16 8Q20 12 16 16M19 5Q25 12 19 19") +
+    '"/></svg>'
+}
+$("audio").onclick = () => {
+  muted = !muted
+  if (!muted) {
+    soundOn()
+    tone(392, 0.5)
+  } else if (master) master.gain.value = 0
+  soundIcon()
+  save()
+}
+function guide(back) {
+  menu(
+    "How to play",
+    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Pulse at a turquoise vent for double production. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
+    back,
+    [],
+    [button("Got it", back, "primary")],
+  )
+}
+function pause() {
+  if (!active) return
+  save()
+  menu(
+    "Dive paused",
+    zones[g.stage][0] +
+      " / " +
+      time(g.total) +
+      "<br>" +
+      (canSave ? "Progress saved on this device." : "Storage unavailable. Keep this page open."),
+    resumePlay,
+    [],
+    [
+      button("Resume", resumePlay, "primary"),
+      button("How to play", () => guide(pause)),
+      button("Motion: " + (soft ? "reduced" : "full"), () => {
+        soft = !soft
+        pause()
+      }),
+      button("Field journal", () => journal(pause)),
+      button("Main menu", home),
+    ],
+  )
+}
+const time = (s) => floor(s / 60) + ":" + String(floor(s % 60)).padStart(2, "0")
+function hatch(tide, back) {
+  if (!profile.wins) {
+    run(false, tide)
+    return
+  }
+  const options = [
+    ["Weaver", "Filters and looms run 20% faster."],
+    ["Warden", "Pulse shields you for 1.15 seconds."],
+    ["Seeker", "Wider pearl attraction and stronger stingers."],
+  ]
+  menu(
+    "Choose a lineage",
+    "The reef remembers your last dive. Inherit one adaptation for " +
+      (tide
+        ? "tide " + tide + ". Your " + profile.blueprint.length + " reef structures carry over"
+        : "a new expedition") +
+      ".",
+    back,
+    options.map(([name, detail], i) =>
+      button("<span>" + name + "<small>" + detail + "</small></span>", () => run(false, tide, i + 1), "pick"),
+    ),
+    [button("Back", back)],
+  )
+}
+function journal(back) {
+  const reset = () =>
+    menu(
+      "Start over?",
+      "Replace your current dive. Your discoveries and completed dives stay in the journal.",
+      () => journal(back),
+      [],
+      [
+        button("Keep dive", () => journal(back)),
+        button("New dive", () => hatch(0, () => journal(back)), "primary"),
+      ],
+    )
+  const choices = [button("Back", back, "primary")]
+  if (!active && saved) choices.push(button("New dive", reset))
+  if (!active && !saved && profile.wins)
+    choices.push(button("Higher tide", () => hatch(profile.highest || 1, () => journal(back))))
+  menu(
+    "Field journal",
+    "Completed dives: " +
+      profile.wins +
+      (profile.best ? " &nbsp; Fastest: " + time(profile.best) : "") +
+      "<br>Unique forms discovered: " +
+      profile.forms.length +
+      " / 27" +
+      (profile.highest
+        ? "<br>Highest unlocked tide: " +
+          profile.highest +
+          " / " +
+          profile.blueprint.length +
+          " structures inherited"
+        : "") +
+      "<br>Each clear grants future hatchlings 10 health and two starting pearls, up to 50 health and 12 bonus pearls.<br><br>" +
+      zones
+        .map(
+          (z, i) =>
+            "<strong>" +
+            z[0] +
+            "</strong><br>" +
+            (profile.seen.includes(i) ? z[1] + " defeated" : "Guardian undiscovered"),
+        )
+        .join("<br><br>") +
+      (active
+        ? "<br><br>Current form: " +
+          (g.traits.map((i) => organs.flat()[i][0]).join(" / ") || "Hatchling") +
+          "<br>Genes woven: " +
+          g.crafted +
+          " &nbsp; Hunts: " +
+          g.kills
+        : ""),
+    back,
+    [],
+    choices,
+  )
+}
+function reef(index = -1) {
+  let nodes = g.nodes
+  const list = [],
+    chain = document.createElement("div")
+  chain.id = "chain"
+  const filters = production(0)
+  function buy(kind) {
+    let price = species[kind][1]
+    if (g.pearls < price || nodes.length >= 8 || (kind && !filters.length)) return
+    g.pearls -= price
+    let link = nodes.findIndex((n, i) => n.kind === 0 && !nodes.some((v) => v.source === i))
+    if (link < 0) link = nodes.findIndex((n) => !n.kind)
+    nodes.push({ kind, wait: 0.35, level: 1, stock: 0, source: kind === 1 ? link : null })
+    wave(spawnAt(nodes.length - 1), 90, "#9bffe3")
+    tone(330, 0.55, 0.18, 660)
+    save()
+    resumePlay()
+  }
+  nodes.forEach((n, i) => {
+    let name = species[n.kind][0] + " " + (i + 1)
+    chain.append(
+      button(name + (n.level > 1 ? " ×" + n.level : ""), () => reef(i), index === i ? "chosen" : ""),
+    )
+  })
+  if (nodes.length) {
+    const summary = document.createElement("div")
+    summary.className = "flow"
+    const lines = filters.map((f) => {
+      const links = nodes.filter((n) => n.source === nodes.indexOf(f))
+      const rate = g.lineage === 1 ? 1.2 : 1,
+        supply = (rate * f.level) / 4.3,
+        demand = rate * links.reduce((a, l) => a + l.level / 3.5, 0)
+      const limit = !links.length ? "No loom connected" : supply < demand ? "Upgrade filter" : "Upgrade loom"
+      return (
+        "Filter " +
+        (nodes.indexOf(f) + 1) +
+        " → " +
+        links.map((n) => "Loom " + (nodes.indexOf(n) + 1)).join(" + ") +
+        " / " +
+        (60 * min(supply, demand)).toFixed(0) +
+        " genes per min. " +
+        limit +
+        "."
+      )
+    })
+    summary.innerHTML = "<strong>Base output before healing and boosts</strong>" + lines.join("<br>")
+    list.push(summary, chain)
+  }
+  if (index === -1) {
+    species.forEach(([name, price, detail], k) => {
+      const blocked = (!filters.length && k !== 0) || (k > 1 && !production(1).length)
+      if (!blocked && nodes.length < 8 && (k < 4 || g.stage > 0 || g.tide > 0))
+        list.push(
+          button(
+            "<span>" + name + "<small>" + detail + "</small></span><b>" + price + " pearls</b>",
+            () => buy(k),
+            "pick",
+            g.pearls < price,
+          ),
+        )
+    })
+    if (nodes.length === 8)
+      list.push(document.createTextNode("All sites occupied. Select a structure to tune its output."))
+  } else {
+    const n = nodes[index],
+      price = n.level * 10
+    const note = [
+      n.stock + " of 8 plankton stored. One growth every " + (2.15 / n.level).toFixed(1) + "s.",
+      "One gene every " + (3.5 / n.level).toFixed(1) + "s when supplied. Select a source below.",
+      17 * n.level + " damage per sting.",
+      5 * n.level + " health every five seconds. Reserves food for evolution above 65% health.",
+      n.stock + " of " + (n.level + 2) + " missiles loaded. 60 damage each, one gene per missile.",
+      "Collects one pearl drop every " + (5 / n.level).toFixed(1) + "s.",
+    ][n.kind]
+    let info = document.createElement("p")
+    info.textContent = species[n.kind][0] + " " + (index + 1) + " / Level " + n.level + ". " + note
+    list.push(info)
+    if (n.kind === 1)
+      nodes.forEach((f, i) => {
+        if (!f.kind)
+          list.push(
+            button(
+              "Filter " + (i + 1) + " — " + f.stock + " stored" + (i === n.source ? " (linked)" : ""),
+              () => {
+                n.source = i
+                save()
+                reef(index)
+              },
+              "pick" + (i === n.source ? " chosen" : ""),
+            ),
+          )
+      })
+    if (n.level < 4)
+      list.push(
+        button(
+          "Grow to level " + (n.level + 1) + " <b>" + price + " pearls</b>",
+          () => {
+            g.pearls -= price
+            n.level++
+            n.wait = 0.1
+            tone(655)
+            save()
+            reef(index)
+          },
+          "pick",
+          g.pearls < price,
+        ),
+      )
+    if (n.kind !== 0 || filters.length > 1) {
+      list.push(
+        button(
+          "Recycle for " + floor(species[n.kind][1] / 2) + " pearls",
+          () => {
+            g.pearls += floor(species[n.kind][1] / 2)
+            nodes.splice(index, 1)
+            nodes.forEach((v) => {
+              if (v.kind === 1)
+                v.source =
+                  v.source === index
+                    ? nodes.findIndex((q) => q.kind === 0)
+                    : v.source > index
+                      ? v.source - 1
+                      : v.source
+            })
+            save()
+            reef()
+          },
+          "pick",
+        ),
+      )
+    }
+  }
+  const buttons = [button("Back to sea", resumePlay, "primary")]
+  if (index !== -1) buttons.unshift(button("Build", () => reef()))
+  menu(
+    "Living reef",
+    g.pearls +
+      " pearls / " +
+      food() +
+      " plankton / " +
+      g.genes +
+      " genes<br>" +
+      nodes.length +
+      " of 8 sites planted. " +
+      (nodes.length ? "Select a structure to upgrade it." : "Plant your first filter."),
+    resumePlay,
+    list,
+    buttons,
+  )
+}
+function evolve() {
+  if (evolved()) {
+    menu(
+      "Your form",
+      g.traits
+        .map((i) => "<strong>" + organs.flat()[i][0] + "</strong> — " + organs.flat()[i][1])
+        .join("<br>") + "<br><br>Next mutation opens after the guardian. Spare genes can mend your bell.",
+      resumePlay,
+      [],
+      [
+        button(
+          "Heal 35 for 2 genes",
+          () => {
+            g.genes -= 2
+            heal(35)
+            tone(740)
+            resumePlay()
+          },
+          "",
+          g.genes < 2 || g.hp >= hpMax(),
+        ),
+        button("Back", resumePlay, "primary"),
+      ],
+    )
+    return
+  }
+  menu(
+    "Choose a mutation",
+    g.genes +
+      " / " +
+      cost() +
+      " genes. " +
+      (g.genes < cost() ? "Build a filter and a loom to weave genes." : "Your choice lasts the whole dive."),
+    resumePlay,
+    organs[g.stage].map(([name, desc], i) =>
+      button(
+        "<span>" + name + "<small>" + desc + "</small></span><b>" + cost() + " genes</b>",
+        () => {
+          g.genes -= cost()
+          g.vent = null
+          g.traits.push(g.stage * 3 + i)
+          g.hp = hpMax()
+          wave(g, 180, "#ffb4cc")
+          tone(392, 0.7, 0.21, 784)
+          notify(zones[g.stage][2])
+          resumePlay()
+        },
+        "pick",
+        g.genes < cost(),
+      ),
+    ),
+    [button("Back", resumePlay)],
+  )
+}
+function defeat() {
+  g.deaths++
+  g.hp = hpMax()
+  g.x = 800
+  g.y = 550
+  g.shield = 4
+  g.cd = 0
+  g.vx = g.vy = 0
+  if (g.boss) {
+    g.boss.x = 1370
+    g.boss.y = 360
+    g.boss.hp = g.boss.max
+    g.boss.charge = 5
+    g.boss.ward = null
+    g.boss.split = false
+  }
+  clearTransient()
+  save()
+  menu(
+    "A new bell",
+    "Your reef, trials and mutations survived. " +
+      (g.boss
+        ? "The guardian recovered. Stay near it to fire, then dodge its marked charge."
+        : "Use Pulse to clear nearby shots and recover between fights."),
+    null,
+    [],
+    [button("Hatch again", resumePlay, "primary"), button("Main menu", home)],
+  )
+}
+function finishStage() {
+  const id = g.stage
+  if (!profile.seen.includes(id)) profile.seen.push(id)
+  tone(262, 1, 0.2, 523)
+  tone(392, 1.4, 0.15, 784)
+  g.boss = null
+  if (id < 2) {
+    g.pearls += 14
+    g.stage++
+    startStage()
+    menu(
+      zones[id][1] + " falls",
+      "You earned 14 pearls. Your reef travels with you." +
+        (g.stage === 1 ? " Tideforge and Skimmer unlocked in Reef." : "") +
+        "<br><br><strong>" +
+        zones[g.stage][0] +
+        "</strong><br>" +
+        zones[g.stage][2] +
+        ". Collect " +
+        cost() +
+        " genes and evolve first.",
+      null,
+      [],
+      [
+        button(
+          "Descend",
+          () => {
+            setSea(g.stage)
+            resumePlay()
+          },
+          "primary",
+        ),
+        button("Main menu", home),
+      ],
+    )
+  } else {
+    if (!profile.forms.includes(g.traits.join(""))) profile.forms.push(g.traits.join(""))
+    if (g.tide + 1 >= profile.highest) {
+      profile.highest = g.tide + 1
+      profile.blueprint = g.nodes.map((n) => ({ ...n, stock: 0, wait: 0.35 }))
+    }
+    profile.wins++
+    profile.best = profile.best ? min(profile.best, g.total) : g.total
+    active = false
+    saved = null
+    save()
+    menu(
+      "The reef awakens",
+      "Three guardians have fallen. Young medusae return to the currents you opened.<br><br><strong>" +
+        time(g.total) +
+        "</strong> at sea / " +
+        g.kills +
+        " hunts / " +
+        g.crafted +
+        " genes<br>" +
+        g.traits.map((i) => organs.flat()[i][0]).join(" / ") +
+        "<br><br>Carry your reef into a higher tide. Choose an inherited trait and face stronger guardians.",
+      home,
+      [],
+      [button("Higher tide", () => hatch(profile.highest, home), "primary"), button("Main menu", home)],
+    )
+  }
+}
+function target() {
+  if (!evolved())
+    return !production(1).length
+      ? loot.reduce((a, p) => (!a || dist(g, p) < dist(g, a) ? p : a), null)
+      : g.vent
+  if (g.boss) return g.boss.ward || g.boss
+  if (g.stage === 0) return g.targets[g.trial]
+  if (g.stage === 1) return g.targets.filter((p) => p.hp > 0).sort((a, b) => dist(g, a) - dist(g, b))[0]
+  return g.ray
+}
+function label(id, text) {
+  if ($(id).textContent !== String(text)) $(id).textContent = text
+}
+function updateHUD() {
+  let z = zones[g.stage],
+    f = production(0).length,
+    l = production(1).length,
+    can = !evolved() && g.genes >= cost()
+  label("zone", z[0] + (g.tide ? " +" + g.tide : ""))
+  label("pearls", g.pearls)
+  label("food", food())
+  label("dna", g.genes)
+  $("hp").style.width = (g.hp / hpMax()) * 100 + "%"
+  $("health").setAttribute("aria-valuenow", Math.ceil(g.hp))
+  $("health").setAttribute("aria-valuemax", hpMax())
+  $("cool").style.width = (1 - g.cd / (has(1) ? 1.9 : 3.1)) * 100 + "%"
+  $("bossbar").hidden = !g.boss
+  if (g.boss) {
+    $("bh").style.width = max(0, (g.boss.hp / g.boss.max) * 100) + "%"
+    label("bossname", z[1])
+  }
+  $("evolve").classList.toggle("primary", can)
+  $("reef").classList.toggle("primary", !evolved() && ((!f && g.pearls >= 6) || (!!f && !l && g.pearls >= 8)))
+  let a, b
+  if (!evolved() && (!f || !l)) {
+    let need = f ? 8 : 6,
+      name = f ? "loom" : "filter"
+    a =
+      g.pearls >= need ? "Open Reef and plant a " + name : "Gather " + (need - g.pearls) + " more gold pearls"
+    b = !f ? "Drag or use arrows to swim. Stings fire automatically." : "A loom converts plankton into genes."
+  } else if (!evolved()) {
+    a = can ? "Open Evolve and choose a mutation" : "Weave genes  " + g.genes + " / " + cost()
+    b = can
+      ? "Your next trial awaits."
+      : g.vent
+        ? "Pulse near the turquoise vent to double production."
+        : g.boost > 0
+          ? "Double production for " + Math.ceil(g.boost) + "s."
+          : "Open Reef to upgrade your filters and looms."
+  } else if (g.boss?.ward) {
+    a = "Swim through the seals  /  " + g.boss.left + " left"
+    b = "Break the shield. Follow the gold compass."
+  } else if (g.boss) {
+    a = "Defeat " + z[1]
+    b = "Stay close to fire. Pulse clears enemy shots."
+  } else {
+    a =
+      z[2] +
+      "  " +
+      (g.stage === 2 ? floor(g.ray.progress * 100) + "%" : g.trial + " / " + (g.stage === 0 ? 3 : 4))
+    b = [
+      "Follow the gold arrow. Swim through each ring.",
+      "Use Pulse near the red nests.",
+      "Stay inside the ray’s circle to lead it home.",
+    ][g.stage]
+  }
+  label("goal", a)
+  label("tip", b)
+}
+$("begin").onclick = () => {
+  if (canSave)
+    try {
+      if (lastRecord !== localStorage.getItem(storageKey)) {
+        location.reload()
+        return
+      }
+    } catch {
+      canSave = false
+    }
+  if (saved) run(true)
+  else hatch(0, home)
+}
+$("guide").onclick = () => guide(home)
+$("log").onclick = () => journal(home)
+$("pause").onclick = pause
+$("reef").onclick = () => reef()
+$("evolve").onclick = evolve
+$("pulse").onclick = pulse
+for (const id of ["pulse", "pause", "reef", "evolve", "audio"]) {
+  $(id).addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" && !e.isPrimary) {
+      e.preventDefault()
+      $(id).click()
+    }
+  })
+}
+$("classic").onclick = () => {
+  mode = "classic"
+  $("home").hidden = $("extra").hidden = $("top").hidden = true
+  const frame = document.createElement("iframe")
+  frame.title = "Classic survival"
+  frame.srcdoc = new TextDecoder().decode(Uint8Array.from(atob(legacy), (s) => s.charCodeAt(0)))
+  const exit = button("Exit classic", () => {
+    frame.remove()
+    exit.remove()
+    $("top").hidden = false
+    home()
+  })
+  exit.id = "classicBack"
+  document.body.append(frame, exit)
+  frame.focus()
+}
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase()
+  if (mode !== "play") return
+  if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (
+    k === " " &&
+    document.activeElement?.matches("button:focus-visible") &&
+    document.activeElement !== $("pulse")
+  )
+    return
+  if (k === " " || k.startsWith("arrow")) e.preventDefault()
+  keys.add(k)
+  if (e.repeat) return
+  if (k === "escape" || k === "p") {
+    e.preventDefault()
+    pause()
+  }
+  if (k === "r") reef()
+  if (k === "e") evolve()
+  if (k === " ") pulse()
+})
+addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()))
+canvas.onpointerdown = (e) => {
+  if (mode === "play") {
+    canvas.setPointerCapture(e.pointerId)
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
+  }
+}
+canvas.onpointermove = (e) => {
+  if (drag?.id === e.pointerId) Object.assign(drag, point(e.clientX, e.clientY))
+}
+canvas.onlostpointercapture =
+  canvas.onpointercancel =
+  canvas.onpointerup =
+    (e) => {
+      if (e.pointerId === drag?.id) drag = null
+    }
+addEventListener("blur", () => {
+  keys.clear()
+  drag = null
+  if (mode === "play") pause()
+})
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && mode === "play") pause()
+})
+addEventListener("pagehide", () => {
+  if (active) save()
+})
