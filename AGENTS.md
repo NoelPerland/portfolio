@@ -2,6 +2,12 @@
 
 Read README.md first. This repository is Noel's portfolio, not the home of every featured product.
 
+## Codex on every machine
+
+On a new machine, follow the [tool setup and verification guide](bloom/handoff/01-development.md#new-machine-setup). Always use Caveman for concise communication and Ponytail for focused changes. Activate this checkout in Serena before code analysis and monitor ccusage offline. Keep full diagnostics, security, accessibility and tests. If a tool is unavailable, use native tools and report any material gap.
+
+Use Game Studio for substantial game planning, Game Feel for mechanics and feedback, and Game Playtest before game delivery. Use Impeccable for frontend work and Hallmark for new pages, redesigns and visual audits. Load relevant guidance on demand. Preserve existing designs unless a redesign is requested. Avoid visible bullets and glowing text.
+
 ## Bloomdrift
 
 Read the game handoff for [development](bloom/handoff/01-development.md), [styling](bloom/handoff/02-styling.md) and [gameplay](bloom/handoff/03-gameplay-loop.md). Edit the source under bloom, rebuild with `node bloom/build.cjs` and run `npm run test:bloom`. Include the generated HTML with source changes. Keep campaign and Classic saves independent.

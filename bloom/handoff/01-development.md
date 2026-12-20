@@ -4,6 +4,51 @@
 
 Start from the repository root. Bloomdrift ships at [noelperland.vercel.app/bloomdrift.html](https://noelperland.vercel.app/bloomdrift.html). A standalone game lives inside the portfolio. It needs no account, backend, secrets or runtime network access.
 
+## New machine setup
+
+Every new Codex workstation should use the same seven skills and two tools. Cloning the portfolio brings [the project instructions](../../AGENTS.md). Install the tools separately in the user's Codex environment. Keep them out of the game bundle and production dependencies.
+
+| GitHub source | What to enable | When to use it |
+| --- | --- | --- |
+| [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman/tree/main/skills/caveman) | `caveman` | Keep updates short. Preserve exact errors and clear instructions. |
+| [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/main/skills/ponytail) | `ponytail` | Choose the smallest complete change. Check callers and regression coverage. |
+| [oraios/serena](https://github.com/oraios/serena) | Serena MCP | Activate the absolute checkout path. Find symbols and references before reading larger files. |
+| [ryoppippi/ccusage](https://github.com/ryoppippi/ccusage) | Offline Codex status line | Monitor account-wide estimates. Never treat them as a project budget. |
+| [openai/plugins](https://github.com/openai/plugins/tree/9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4/plugins/game-studio) | `game-studio` and `game-playtest` | Plan major changes and verify the playable build with real inputs. |
+| [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/47ad654288b1dfa9056d8109af64e0e337e9e4d9/skills/disciplines/game-feel) | `game-feel` | Tune control response, timing and feedback. |
+| [pbakaus/impeccable](https://github.com/pbakaus/impeccable/tree/46fe6de8d5e75961bf8c950f2b6126ca9044c7a6/.agents/skills/impeccable) | `impeccable` | Review hierarchy, interaction, accessibility and responsive layout. |
+| [nutlope/hallmark](https://github.com/nutlope/hallmark/tree/04977e15f3dfd6ee4b74c887dac3eb52665d6c92/skills/hallmark) | `hallmark` | Design new pages and requested redesigns. Audit existing screens in place. |
+
+Use Codex's skill installer for the linked skill directories. Keep their references and scripts together. Install the OpenAI Game Studio plugin as a unit so its two skills can resolve sibling guides and the playtest checklist. The original workstation used a custom shared support folder. Copying just its two SKILL.md files breaks those links. Avoid duplicate installations.
+
+The working tool versions here were Serena 2.1.0 and ccusage 20.1.3. With uv and npm available, install missing tools once.
+
+```sh
+uv tool install serena-agent==2.1.0
+npm install --global ccusage@20.1.3
+ccusage codex statusline --offline
+```
+
+Merge the relevant entries into the user's Codex configuration. Reuse existing sections and resolve executable paths on the new machine. On Windows, use the full path to `serena.exe`. For ccusage MCP, use Node with the installed `ccusage/src/cli.js` path as the first argument if the shell launcher cannot run directly.
+
+```toml
+[mcp_servers.serena]
+command = "serena"
+args = ["start-mcp-server", "--context=codex", "--agent-interface=tools", "--project-from-cwd", "--enable-web-dashboard", "false"]
+startup_timeout_sec = 45
+
+[mcp_servers.ccusage]
+command = "ccusage"
+args = ["codex", "statusline", "--mcp", "--offline"]
+
+[tui]
+status_line_provider = { server = "ccusage", tool = "ccusage_codex_statusline" }
+```
+
+Restart Codex. Confirm all seven skill names appear enabled. Verify Serena points to the root reported by `git rev-parse --show-toplevel`, then find `forage` and its caller `tick` in [world.js](../world.js). Check the offline status line. If absent, run `ccusage codex statusline --offline` once at session start, using `ccusage.cmd` on Windows. Use native search if Serena is unavailable. Monitoring failures must never block work.
+
+For future projects on this machine, merge the “Codex on every machine” defaults from [AGENTS.md](../../AGENTS.md) into the user's global Codex instructions. Keep this repository's relative setup link local. Load only relevant guides, share one review pass and preserve full diagnostics, reasoning, security, accessibility and test coverage.
+
 ## Follow one input before editing
 
 Press R during a dive. The handler in [controls.js](../controls.js) opens `reef()`, suspends simulation and clears held inputs. A purchase spends pearls, appends a node and calls `resumePlay()`. On the next animation frame, [ocean.js](../ocean.js) advances `tick(dt)` in [world.js](../world.js). Its `produce(dt)` moves stock and credits genes. The packet animation shows a transfer that has already happened. Crediting it again on arrival would double production and make the result depend on frame rate.

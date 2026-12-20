@@ -4,6 +4,12 @@
 
 The player builds a reef to buy time for exploration. Every new production feature should change a decision in the water. If the best strategy is to wait beside a machine, investigate the reward for moving before increasing costs.
 
+## Gameplay workflow on every machine
+
+Follow the [shared setup and GitHub sources](01-development.md#new-machine-setup). Use Game Studio before substantial changes to name the decision the player should make and the behavior that would show improvement. Keep the existing browser stack when it fits. Use Game Feel to tune one interaction at a time. For Splitfin, check that the player can read the warning, act and understand a miss before adjusting damage.
+
+Use Game Playtest before delivery. Replay the same seed and build choices before and after the change. Track idle time, repeated menu visits and missed cues alongside completion time. A faster clear alone cannot establish that the loop is more enjoyable. Reuse the rendered run for [visual review](02-styling.md#acceptance-pass) and keep the full campaign checks below.
+
 ## First dive
 
 The hatchling starts with three pearls. Follow the gold compass, spend six pearls on a Filter and eight on a Loom. The first Loom links automatically. A Filter harvests plankton and a Loom turns two plankton into one gene. At four genes choose a mutation. The next objective becomes the trial. A missing Loom must never hide an active trial.

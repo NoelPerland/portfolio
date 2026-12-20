@@ -4,6 +4,12 @@
 
 The player should recognize their bell, the nearest threat and the next objective at a glance. Review a crowded guardian fight before approving a title-screen change. Strong contrast on a still menu says little about a moving projectile against coral.
 
+## Design workflow on every machine
+
+Start with the [shared skills and GitHub sources](01-development.md#new-machine-setup). Use Impeccable for every frontend change. Use Hallmark in audit mode for existing screens and design mode for new pages or requested redesigns. Preserve Bloomdrift's identity. Keep visible bullets and glowing text out of the interface. Preserve semantic lists when removing markers.
+
+For moving cues, use Game Feel to tune the timing, then Game Playtest to capture the same moment on desktop and touch layouts. Reuse those screenshots for both design reviews. Record the viewport, player action and observed problem so the next developer can reproduce it without replaying the entire session.
+
 ## Visual hierarchy
 
 | Layer | Responsibility | Review criterion |
