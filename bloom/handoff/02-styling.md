@@ -15,6 +15,14 @@ The player should recognize their bell, the nearest threat and the next objectiv
 
 Use [shell.html](../shell.html) for text, semantic buttons, dialogs, focus indicators, safe areas and color tokens. Use [ocean.js](../ocean.js) for world geometry, sprites, camera and effects. Keep the serif wordmark, warm ivory type and dark instrument panels. Avoid visible bullets, glowing text and decorative effects behind instructions. The portfolio's plum theme belongs outside the game.
 
+## Make the next action legible
+
+Keep the compass, HUD and painted objective in sync. When mutation becomes available, clear the forage marker and highlight Evolve. A shoal asks the player to follow. A vent asks for Pulse. Watch the transition after a missed shoal and after a catch. The player should be able to tell the difference with audio muted.
+
+Review Splitfin immediately before and during the counter window. Use the same `canParry()` predicate for the ring and the prompt. During the escort, distinguish the trapped ray from the later beam interception circle. Keep the beam progress readable while the player moves through the midpoint.
+
+At 360 × 640, open Living reef with a full network. The sticky action row must keep Back to sea available while the last upgrade scrolls into view. Test it again with auto-trade available. Scope the sticky row to Reef so other dialogs retain their normal flow.
+
 ## Animation pipeline
 
 | Editable scene | Generator | Runtime layout |

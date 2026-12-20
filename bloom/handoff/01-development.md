@@ -32,6 +32,12 @@ The campaign key is `bloom:reef:1`. Classic uses `bloomdrift1` inside a same-ori
 
 Treat persisted numbers as external input. Validate them in `validDive()` and `validNodes()`. Migrate old saves before changing trait IDs, node kinds or controller state. A Loom points to an array index. Recycling a Filter must relink affected Looms and adjust every shifted index. Test removing the first of two Filters. Never let a stale tab overwrite a newer save. Check malformed JSON, blocked storage and two competing tabs before changing persistence.
 
+## Trace a dive across versions
+
+In `tick()`, credit production before calling `forage()`. If the Loom supplies the last gene, the player should keep their pearls. Auto-trade starts off, buys only enough whole batches to reach the current threshold and resets at a new habitat. Verify both the stop button and a save just below the threshold. Run `node bloom/playtest.cjs 000basefastspend` to exercise this route with one starter pair. Expect one opt-in per later habitat.
+
+Keep the existing save key. A legacy shield without a kind resumes as a seal. An old escort infers completed rescues from its progress. When testing reloads, check that a snare warning resumes, accumulated beam time survives and a missed counter can be retried. The smoke test isolates the first shoal reward by subtracting crafted genes. The campaign runner checks shield order and both rescues across a full run.
+
 ## Release and recovery
 
 The [smoke test](../smoke.cjs) uses isolated Chrome contexts, real inputs and an unmodified simulation clock. It reads state for steering and assertions. Set `CAPTURE` to an existing directory for screenshots. The longer playtest drives a seeded player with a simulated clock. See [gameplay testing](03-gameplay-loop.md#verify-the-loop).

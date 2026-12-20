@@ -21,7 +21,7 @@ const { join } = require("path")
       await p.goto(pathToFileURL(join(__dirname, "../public/bloomdrift.html")).href)
       await p.evaluate(() => {
         window.simms = 50
-        window.seals = 0
+        window.seen = new Set()
         window.vents = 0
         nextFrame(simms)
       })
@@ -31,6 +31,13 @@ const { join } = require("path")
         })
       await p.locator("#begin").click()
       for (let tide = 0; tide <= (scenario.includes("repeat") ? 1 : 0); tide++) {
+        await p.evaluate(() => {
+          seen.clear()
+          window.vents = 0
+          window.rescues = 0
+          window.shoals = 0
+          window.shields = []
+        })
         const records = []
         const check = require("node:assert/strict")
         for (let i = 0; i < 150; i++) {
@@ -48,7 +55,9 @@ const { join } = require("path")
               kills: g.kills,
               win: profile.wins,
               deaths: g.deaths,
-              seals,
+              shields,
+              rescues,
+              shoals,
               vents,
               nodes: g.nodes.map((n) => n.kind + "x" + n.level),
             })
@@ -76,6 +85,24 @@ const { join } = require("path")
               if (g.nodes.length === 1 && g.pearls >= 8) {
                 buy("Loom")
                 return record("loom")
+              }
+              if (scenario.includes("spend") && g.nodes.length >= 2) {
+                if (!evolved() && g.stage > 0 && !g.autoTrade && g.genes < cost()) {
+                  key("r")
+                  Array.from(panel.querySelectorAll("button"))
+                    .find((el) => el.textContent.startsWith("Auto-trade"))
+                    .click()
+                  if (!g.autoTrade || panel.open) throw Error("Auto-trade failed")
+                  return record("trade")
+                }
+                if (g.boss && !g.boss.ward && !g.surge && g.genes >= 12 && dist(g, g.boss) < 320) {
+                  key("e")
+                  Array.from(panel.querySelectorAll("button"))
+                    .find((el) => el.textContent.startsWith("Rapid fire"))
+                    .click()
+                  if (!g.surge) throw Error("Rapid fire failed")
+                  return record("surge")
+                }
               }
               if (!scenario.includes("base")) {
                 if (g.nodes.length === 2 && g.pearls >= 6) {
@@ -128,30 +155,46 @@ const { join } = require("path")
                 ["w", -dy],
               ])
                 key(k, v > 16)
+              const ward = g.boss?.ward
+              const shoal = g.shoal
+              const snared = g.ray?.snared
+              const cue = ward?.kind || (snared ? "snare" : shoal ? "shoal" : null)
+              if (cue && !seen.has(cue)) {
+                seen.add(cue)
+                return record(cue)
+              }
               if (
                 g.cd <= 0 &&
-                ((g.vent && dist(g.vent, g) < 145) ||
-                  (g.stage === 1 && evolved() && !g.boss && dist(aim, g) < 142) ||
-                  enemies.some((e) => dist(e, g) < 89) ||
-                  shots.some((e) => dist(e, g) < 90) ||
-                  (g.boss && dist(g.boss, g) < 166))
+                (ward?.kind === "counter"
+                  ? canParry(g.boss)
+                  : snared
+                    ? dist(g, g.ray) < 150
+                    : (g.vent && dist(g.vent, g) < 145) ||
+                      (g.stage === 1 && evolved() && !g.boss && dist(aim, g) < 142) ||
+                      enemies.some((e) => dist(e, g) < 89) ||
+                      shots.some((e) => dist(e, g) < 90) ||
+                      (g.boss && dist(g.boss, g) < 166))
               ) {
                 const vent = g.vent
                 $("pulse").click()
                 if (vent && !g.vent) vents++
               }
               const lastBoss = !!g.boss
-              const ward = g.boss?.ward
+              if (snared && !g.ray.snared) rescues++
               for (let f = 0; f < 3 && mode === "play"; f++) nextFrame((simms += 50))
-              if (ward && ward !== g.boss?.ward) seals++
+              if (ward && !g.boss?.ward && g.boss?.split) shields.push(ward.kind)
+              if (shoal && shoal.held >= 2 && !g.shoal) shoals++
               if (!lastBoss && g.boss) return record("boss")
             }
             return record("swim")
           }, scenario)
           if (data.event !== "swim") console.log(scenario, JSON.stringify(data))
-          if (data.event === "boss" && process.env.CAPTURE)
+          if (
+            ["boss", "seal", "shoal", "snare", "beam", "counter"].includes(data.event) &&
+            process.env.CAPTURE
+          )
             await p.screenshot({
-              path: join(process.env.CAPTURE, "boss" + data.stage + ".png"),
+              path: join(process.env.CAPTURE, data.event + data.stage + ".png"),
             })
           records.push(data)
           if (data.win > tide) break
@@ -167,7 +210,8 @@ const { join } = require("path")
           [...new Set(records.filter((d) => d.event === "boss").map((d) => d.stage))],
           [0, 1, 2],
         )
-        check.ok(records.at(-1).seals >= 6)
+        check.deepEqual([...new Set(records.at(-1).shields)], ["seal", "counter", "beam"])
+        check.equal(records.at(-1).rescues, 2)
         const before = records.at(-1).nodes
         await p.getByText("Higher tide", { exact: true }).click()
         await p.locator("dialog .pick").first().click()

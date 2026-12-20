@@ -403,6 +403,32 @@ function network() {
   }
 }
 function objective() {
+  const s = g.shoal
+  if (s) {
+    const near = dist(g, s) < 87
+    haze(s.x, s.y, 110, "#69caff66")
+    arc(s.x, s.y, 87, near ? "#fffac6" : "#97ddff", 2)
+    arc(s.x, s.y, 81, "#ffe395", 6, -PI / 2 + PI * s.held, -PI / 2)
+    for (let i = 0; i < 11; i++) {
+      const angle = s.angle + PI / 2 + (g.tide % 2 ? PI : 0)
+      c.save()
+      c.translate(s.x, s.y)
+      c.rotate(angle)
+      const x = 41 * cos(i * 2.35) + sin(i + t * 4) * 6,
+        y = 48 * sin(i * 1.72)
+      oval(x, y, 10, 4, "#dffbff")
+      path(
+        [
+          [x - 8, y],
+          [x - 16, y - 5],
+          [x - 16, y + 5],
+        ],
+        "#78d7ff",
+      )
+      dot(x + 5, y, 1.6, "#04314e")
+      c.restore()
+    }
+  }
   if (g.vent) {
     let v = g.vent
     haze(v.x, v.y, 90, "#57ffe474")
@@ -416,6 +442,31 @@ function objective() {
     const p = g.boss.ward
     dot(g.boss.x, g.boss.y, 92, "#85fff625")
     arc(g.boss.x, g.boss.y, 92, "#89ffe7", 3)
+    if (p.kind === "counter") {
+      const ready = canParry(g.boss),
+        color = ready ? "#aaffda" : "#ff9569"
+      arc(p.x, p.y, 215, color + "82", 2)
+      arc(p.x, p.y, ready ? 120 : 92 + clamp(g.boss.charge - 1.35, 0, 1.95) * 55, color, ready ? 9 : 4)
+      if (ready)
+        for (let i = 0; i < 8; i++) {
+          const u = polar(p, (i * PI) / 4, 144)
+          dot(u.x, u.y, 5, color)
+        }
+      return
+    }
+    if (p.kind === "beam") {
+      const beam = [
+          [g.boss.x, g.boss.y],
+          [g.ray.x, g.ray.y],
+        ],
+        col = dist(p, g) < 82 ? "#90ffe5" : "#ff927b"
+      path(beam, col + "40", 22)
+      path(beam, col, 4)
+      ray(g.ray, 46, "#96fbea")
+      arc(p.x, p.y, 82, col, 2)
+      arc(p.x, p.y, 76, "#ffe4a5", 7, -PI / 2 + (tau * p.held) / 3, -PI / 2)
+      return
+    }
     path(
       [
         [g.boss.x, g.boss.y],
@@ -451,7 +502,23 @@ function objective() {
         arc(p.x, p.y, 18, "#fff4be", 6, (tau * p.hp) / 3)
       }
   } else {
-    arc(g.ray.x, g.ray.y, 202, dist(g.ray, g) < 202 ? "#8affd5" : "#ffd78b", 2)
+    if (g.ray.snared) {
+      arc(g.ray.x, g.ray.y, 72, "#ffcc7b", 5, tau * min(1, g.ray.warning / 2))
+      for (let j = 0; j < 7; j++) {
+        const a = polar(g.ray, (j * tau) / 7, 67),
+          b = polar(g.ray, ((j + 3) * tau) / 7, 67)
+        path(
+          [
+            [a.x, a.y],
+            [b.x, b.y],
+          ],
+          "#ff856e",
+          4,
+        )
+        dot(a.x, a.y, 6, "#ffcf92")
+      }
+    }
+    arc(g.ray.x, g.ray.y, g.ray.snared ? 166 : 202, dist(g.ray, g) < 202 ? "#8affd5" : "#ffd78b", 2)
     ray(g.ray, 46, "#96fbea")
   }
 }
@@ -500,6 +567,7 @@ function drawScene(dt) {
     dot(q.x, q.y, 8, "#ff654a")
     dot(q.x, q.y, 4, "#fff1c1")
   }
+  if (g.surge > 0) arc(x, y, 45, "#ffd796", 3, (tau * g.surge) / 8)
   if (has(3))
     for (let i = 0; i < 2; i++) {
       let p = polar(g, t * 1.7 + PI * i, 63)

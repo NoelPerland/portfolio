@@ -16,6 +16,7 @@ function menu(title, desc, close, choices = [], buttons = []) {
   dismiss = close
   if (!panel.open) focusBefore = document.activeElement
   panel.innerHTML = '<h2 id="heading" tabindex="-1">' + title + "</h2><p>" + desc + "</p>"
+  panel.classList.toggle("reef", title === "Living reef")
   panel.append(...choices)
   const row = document.createElement("div")
   row.className = "row"
@@ -78,7 +79,7 @@ $("audio").onclick = () => {
 function guide(back) {
   menu(
     "How to play",
-    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Pulse at a turquoise vent for double production. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
+    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
     back,
     [],
     [button("Got it", back, "primary")],
@@ -216,10 +217,18 @@ function reef(index = -1) {
     summary.className = "flow"
     const lines = filters.map((f) => {
       const links = nodes.filter((n) => n.source === nodes.indexOf(f))
+      if (!links.length) return "Filter " + (nodes.indexOf(f) + 1) + " needs a Loom."
       const rate = g.lineage === 1 ? 1.2 : 1,
         supply = (rate * f.level) / 4.3,
         demand = rate * links.reduce((a, l) => a + l.level / 3.5, 0)
-      const limit = !links.length ? "No loom connected" : supply < demand ? "Upgrade filter" : "Upgrade loom"
+      const limit =
+        supply < demand
+          ? f.level === 4
+            ? "Add a filter"
+            : "Upgrade filter"
+          : links.some((n) => n.level < 4)
+            ? "Upgrade loom"
+            : "Add a loom"
       return (
         "Filter " +
         (nodes.indexOf(f) + 1) +
@@ -232,8 +241,11 @@ function reef(index = -1) {
         "."
       )
     })
-    summary.innerHTML = "<strong>Base output before healing and boosts</strong>" + lines.join("<br>")
-    list.push(summary, chain)
+    if (production(1).length) {
+      summary.innerHTML = "<strong>Output before boosts and healing</strong>" + lines.join("<br>")
+      list.push(summary)
+    }
+    list.push(chain)
   }
   if (index === -1) {
     species.forEach(([name, price, detail], k) => {
@@ -243,7 +255,7 @@ function reef(index = -1) {
           button(
             "<span>" + name + "<small>" + detail + "</small></span><b>" + price + " pearls</b>",
             () => buy(k),
-            "pick",
+            k === 1 && !production(1).length ? "pick chosen" : "pick",
             g.pearls < price,
           ),
         )
@@ -320,6 +332,14 @@ function reef(index = -1) {
     }
   }
   const buttons = [button("Back to sea", resumePlay, "primary")]
+  if (index === -1 && !evolved() && g.stage > 0 && production(1).length && g.genes < cost()) {
+    buttons.push(
+      button(g.autoTrade ? "Stop auto-trade" : "Auto-trade 12 pearls for 5 genes until ready", () => {
+        g.autoTrade = !g.autoTrade
+        resumePlay()
+      }),
+    )
+  }
   if (index !== -1) buttons.unshift(button("Build", () => reef()))
   menu(
     "Living reef",
@@ -343,10 +363,22 @@ function evolve() {
       "Your form",
       g.traits
         .map((i) => "<strong>" + organs.flat()[i][0] + "</strong> — " + organs.flat()[i][1])
-        .join("<br>") + "<br><br>Next mutation opens after the guardian. Spare genes can mend your bell.",
+        .join("<br>") + "<br><br>Spend genes to heal or fire 50% faster for eight seconds.",
       resumePlay,
       [],
       [
+        button(
+          "Rapid fire for 12 genes",
+          () => {
+            g.genes -= 12
+            g.surge = 8
+            g.fire = 0
+            tone(490, 0.4, 0.18, 960)
+            resumePlay()
+          },
+          "",
+          g.genes < 12 || g.surge > 0,
+        ),
         button(
           "Heal 35 for 2 genes",
           () => {
@@ -376,7 +408,7 @@ function evolve() {
         "<span>" + name + "<small>" + desc + "</small></span><b>" + cost() + " genes</b>",
         () => {
           g.genes -= cost()
-          g.vent = null
+          g.vent = g.shoal = null
           g.traits.push(g.stage * 3 + i)
           g.hp = hpMax()
           wave(g, 180, "#ffb4cc")
@@ -484,10 +516,11 @@ function finishStage() {
   }
 }
 function target() {
+  if (!evolved() && g.genes >= cost()) return null
   if (!evolved())
     return !production(1).length
       ? loot.reduce((a, p) => (!a || dist(g, p) < dist(g, a) ? p : a), null)
-      : g.vent
+      : g.shoal || g.vent
   if (g.boss) return g.boss.ward || g.boss
   if (g.stage === 0) return g.targets[g.trial]
   if (g.stage === 1) return g.targets.filter((p) => p.hp > 0).sort((a, b) => dist(g, a) - dist(g, b))[0]
@@ -517,27 +550,47 @@ function updateHUD() {
   $("evolve").classList.toggle("primary", can)
   $("reef").classList.toggle("primary", !evolved() && ((!f && g.pearls >= 6) || (!!f && !l && g.pearls >= 8)))
   let a, b
-  if (!evolved() && (!f || !l)) {
+  if (!can && !evolved() && (!f || !l)) {
     let need = f ? 8 : 6,
       name = f ? "loom" : "filter"
     a =
       g.pearls >= need ? "Open Reef and plant a " + name : "Gather " + (need - g.pearls) + " more gold pearls"
     b = !f ? "Drag or use arrows to swim. Stings fire automatically." : "A loom converts plankton into genes."
   } else if (!evolved()) {
-    a = can ? "Open Evolve and choose a mutation" : "Weave genes  " + g.genes + " / " + cost()
+    a = can
+      ? "Open Evolve and choose a mutation"
+      : (g.autoTrade ? "Auto-trading  " : "Weave genes  ") + g.genes + " / " + cost()
     b = can
       ? "Your next trial awaits."
-      : g.vent
-        ? "Pulse near the turquoise vent to double production."
-        : g.boost > 0
-          ? "Double production for " + Math.ceil(g.boost) + "s."
-          : "Open Reef to upgrade your filters and looms."
+      : g.shoal
+        ? "Swim with the shoal for +" + shoalYield() + " genes (" + Math.ceil(g.shoal.time) + "s left)."
+        : g.vent
+          ? "Pulse near the turquoise vent to double production."
+          : g.boost > 0
+            ? "Double production for " + Math.ceil(g.boost) + "s."
+            : g.stage > 0 && g.pearls >= 12
+              ? "Open Reef to upgrade or trade pearls for genes."
+              : "Open Reef to upgrade your filters and looms."
   } else if (g.boss?.ward) {
-    a = "Swim through the seals  /  " + g.boss.left + " left"
-    b = "Break the shield. Follow the gold compass."
+    const w = g.boss.ward
+    if (w.kind === "counter") {
+      a = canParry(g.boss) ? "Pulse now!" : "Counter the charge"
+      b = dist(g, g.boss) > 215 ? "Swim closer to Splitfin." : "Pulse when the ring opens around Splitfin."
+    } else if (w.kind === "beam") {
+      a = "Intercept the beam  " + floor((w.held / 3) * 100) + "%"
+      b = "Stay in the moving circle to protect the ray."
+    } else {
+      a = "Swim through the gold seal"
+      b = "Break the shield. Follow the gold compass."
+    }
   } else if (g.boss) {
     a = "Defeat " + z[1]
-    b = "Stay close to fire. Pulse clears enemy shots."
+    b =
+      g.surge > 0
+        ? "Rapid fire: " + Math.ceil(g.surge) + "s"
+        : g.genes >= 12
+          ? "Open Evolve for rapid fire. Dodge the charge."
+          : "Stay close to fire. Pulse clears enemy shots."
   } else {
     a =
       z[2] +
@@ -549,6 +602,14 @@ function updateHUD() {
       "Stay inside the ray’s circle to lead it home.",
     ][g.stage]
   }
+  if (g.ray?.snared) {
+    a = "Free the trapped ray"
+    b = "Swim beside the ray and Pulse."
+  }
+  $("pulse").classList.toggle(
+    "primary",
+    !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
+  )
   label("goal", a)
   label("tip", b)
 }

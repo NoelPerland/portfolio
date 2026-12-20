@@ -161,6 +161,8 @@ function validDive(s) {
   if (!validNodes(s.nodes)) return false
   if (!Array.isArray(s.targets) || s.targets.length !== [3, 4, 0][s.stage] || !s.targets.every(pos))
     return false
+  if (s.boss?.ward?.kind === "beam" && !Number.isFinite(s.boss.ward.held)) return false
+  if (s.ray?.snared && (!Number.isFinite(s.ray.warning) || !Number.isInteger(s.ray.rescues))) return false
   if (s.stage === 2 && (!pos(s.ray) || !Number.isFinite(s.ray.progress))) return false
   if ((s.vent && !pos(s.vent)) || (s.boss?.ward && !pos(s.boss.ward))) return false
   return (
@@ -257,8 +259,12 @@ function startStage() {
     spawn: 5,
     clock: 0,
     boost: 0,
+    autoTrade: false,
+    surge: 0,
     vent: null,
-    ventTime: 3,
+    ventTime: 0,
+    shoal: null,
+    nextShoal: true,
     trial: 0,
     boss: null,
     targets: [],
@@ -272,7 +278,13 @@ function startStage() {
       hp: 3,
       timer: 2,
     }))
-  if (a === 2) g.ray = { x: 180, y: 790, progress: 0 }
+  if (a === 2) g.ray = { x: g.tide % 2 ? 1420 : 180, y: 800, progress: 0, rescues: 0 }
+  if (g.tide) {
+    // Rotate routes between generations while keeping every target inside the arena.
+    const a = g.tide * 2.4
+    for (const p of g.targets)
+      Object.assign(p, polar(hub, atan2(p.y - hub.y, p.x - hub.x) + a, min(440, dist(p, hub))))
+  }
   for (let i = 0; i < 10; i++) drop(polar(g, (i * tau) / 10, 112 + i * 14))
   save()
 }
@@ -281,6 +293,9 @@ function run(resume = false, tide = 0, lineage = 0) {
   soundOn()
   if (resume) {
     g = structuredClone(saved)
+    if (g.shoal && !["x", "y", "angle", "time", "held"].every((k) => Number.isFinite(g.shoal[k])))
+      g.shoal = null
+    if (g.boss?.ward && !g.boss.ward.kind) g.boss.ward.kind = "seal"
     clearTransient()
     g.shield = 3
     g.vx = g.vy = 0
@@ -309,6 +324,49 @@ function run(resume = false, tide = 0, lineage = 0) {
 const evolved = () => g.traits.length > g.stage
 const production = (i) => g.nodes.filter((n) => n.kind === i)
 const food = () => production(0).reduce((a, b) => a + b.stock, 0)
+const shoalYield = () => [2, 8, 20][g.stage] + g.tide * 2
+function forage(dt) {
+  if (evolved() || g.genes >= cost() || !production(1).length) {
+    g.shoal = g.vent = null
+    g.autoTrade = false
+    return
+  }
+  if (g.autoTrade && g.stage > 0 && g.pearls >= 12) {
+    const trades = min(floor(g.pearls / 12), Math.ceil((cost() - g.genes) / 5))
+    g.pearls -= trades * 12
+    g.genes += trades * 5
+    tone(820)
+    if (g.genes >= cost()) {
+      g.autoTrade = false
+      g.shoal = g.vent = null
+      return
+    }
+  }
+  if (!g.shoal && !g.vent) {
+    g.ventTime = (g.ventTime ?? 0) - dt
+    if (g.ventTime > 0) return
+    if (g.nextShoal !== false) {
+      const angle = atan2(g.y - hub.y, g.x - hub.x) + 0.58
+      g.shoal = { ...polar(hub, 280, angle), angle, time: 11, held: 0 }
+    } else g.vent = polar(hub, r() * tau, 410)
+    g.nextShoal = !g.shoal
+  }
+  const s = g.shoal
+  if (!s) return
+  s.time -= dt
+  s.angle += dt * (0.34 + 0.055 * g.stage) * (g.tide % 2 ? -1 : 1)
+  Object.assign(s, polar(hub, s.angle, 280))
+  if (dist(g, s) < 87) s.held += dt
+  if (s.held >= 2) {
+    g.genes += shoalYield()
+    wave(s, 116, "#c0faff")
+    burst(s, "#e7ffff", 20)
+    tone(494, 0.46, 0.17, 988)
+    notify("Shoal caught! +" + shoalYield() + " genes")
+  } else if (s.time > 0) return
+  g.shoal = null
+  g.ventTime = 1
+}
 function produce(dt) {
   const filters = production(0)
   for (let [i, n] of g.nodes.entries()) {
@@ -426,6 +484,18 @@ function pulse() {
     notify("Current captured! Double production for 13s")
     tone(279, 0.7, 0.2, 982)
   }
+  if (g.boss?.ward?.kind === "counter") {
+    if (canParry(g.boss)) breakShield(g.boss)
+    else notify(dist(g, g.boss) > 215 ? "Too far away. Swim closer." : "Too early. Wait for the open ring.")
+  }
+  if (g.ray?.snared && dist(g, g.ray) < rad) {
+    g.ray.snared = false
+    g.ray.rescues++
+    heal(9)
+    wave(g.ray, 136, "#95ffe3")
+    tone(530, 0.5, 0.18, 865)
+    notify("Ray freed! +9 health")
+  }
   if (g.stage === 1 && evolved())
     for (let p of g.targets)
       if (p.hp > 0 && dist(g, p) < rad + 28) {
@@ -443,10 +513,20 @@ function hit(e, n) {
     e.hp = e.max * 0.5
     e.split = true
     shots = []
-    e.left = 1 + g.stage
-    e.ward = polar(hub, atan2(g.y - hub.y, g.x - hub.x) + PI * 0.77, 361)
+    e.charge = 3
+    e.ward =
+      g.stage === 0
+        ? { ...polar(hub, atan2(g.y - hub.y, g.x - hub.x) + PI * 0.77, 361), kind: "seal" }
+        : g.stage === 1
+          ? { ...point(e.x, e.y), kind: "counter" }
+          : { ...point(e.x, e.y), kind: "beam", held: 0 }
+    g.cd = 0
     wave(e, 105, "#93ffda")
-    notify("Follow the arrow to break the shield")
+    notify(
+      ["Swim through the gold seal", "Wait for the charge, then Pulse", "Protect the ray from the beam"][
+        g.stage
+      ],
+    )
     tone(490, 0.6, 0.18, 220)
     return
   }
@@ -495,32 +575,56 @@ function summon() {
   tone(67, 2, 0.27, 31)
   save()
 }
+function breakShield(e) {
+  burst(e.ward, "#aeffda", 22)
+  wave(e.ward, 98, "#bbffed")
+  heal(8)
+  tone(653, 0.5)
+  e.ward = null
+  e.fire = 1.6
+  e.charge = 3.6
+  notify("Shield down. Strike now!")
+}
+function canParry(e) {
+  return e.charge <= 1.35 && e.charge > -0.35 && dist(e, g) <= 215
+}
 function guardian(dt) {
-  let e = g.boss
+  const e = g.boss
   if (e.hp <= 0) {
     finishStage()
     return
   }
-  if (e.ward) {
+  const w = e.ward
+  if (w) {
     e.flash = 0
-    e.charge = 3
+    if (w.kind === "counter") {
+      e.charge -= dt
+      const a = atan2(g.y - e.y, g.x - e.x)
+      if (e.charge > 1) e.angle = a
+      if (e.charge <= 0) {
+        Object.assign(e, box(polar(e, e.angle, 480 * dt)))
+        if (dist(e, g) < 73) hurt(16)
+        if (e.charge < -0.6) {
+          e.charge = 3.3
+          notify("Move close. Pulse when the ring opens.")
+        }
+      } else if (e.charge > 1.35 && dist(e, g) > 135) Object.assign(e, box(polar(e, a, 105 * dt)))
+      Object.assign(w, point(e.x, e.y))
+      return
+    }
     e.fire -= dt
     if (e.fire < 0) {
       volley(e, 10, 109, g.clock)
       e.fire = 3
     }
-    if (dist(e.ward, g) < 53) {
-      burst(e.ward, "#aeffda", 22)
-      wave(e.ward, 98, "#bbffed")
-      heal(8)
-      tone(653, 0.5)
-      if (--e.left === 0) {
-        e.ward = null
-        e.fire = 1.6
-        e.charge = 3.6
-        notify("Shield down. Strike now!")
-      } else e.ward = polar(hub, atan2(e.ward.y - hub.y, e.ward.x - hub.x) + 2.36, 360)
-    }
+    if (w.kind === "beam") {
+      // Orbit the rescued ray on the inward side of the arena.
+      const a = atan2(hub.y - e.y, hub.x - e.x) + 0.63 * sin(g.clock * 1.35)
+      Object.assign(g.ray, box(polar(e, a, 425)))
+      Object.assign(w, point((e.x + g.ray.x) / 2, (e.y + g.ray.y) / 2))
+      if (dist(g, w) < 82) w.held += dt
+      if (w.held >= 3) breakShield(e)
+    } else if (dist(w, g) < 53) breakShield(e)
     return
   }
   let fierce = e.hp < e.max * 0.51
@@ -572,9 +676,24 @@ function trial(dt) {
     if (g.trial >= 4) summon()
   } else {
     let ray = g.ray
+    if (ray.rescues === undefined) ray.rescues = floor(ray.progress * 3)
+    if (ray.snared) {
+      ray.warning -= dt
+      if (ray.warning <= 0) {
+        volley(ray, 8, 105, g.clock)
+        ray.warning = 3
+      }
+      return
+    }
     if (dist(ray, g) < 202) {
-      ray.progress = min(1, ray.progress + dt / 24)
-      ray.x = 180 + 1240 * ray.progress
+      ray.progress = min(1, ray.progress + dt / 16)
+      if (ray.rescues < 2 && ray.progress >= (ray.rescues + 1) / 3) {
+        ray.snared = true
+        g.cd = 0
+        notify("Snared! Pulse beside the ray")
+        ray.warning = 2
+      }
+      ray.x = g.tide % 2 ? 1420 - 1240 * ray.progress : 180 + 1240 * ray.progress
       ray.y = 560 + 240 * cos(ray.progress * PI * 3)
     }
     if (ray.progress >= 1) summon()
@@ -596,6 +715,7 @@ function tick(dt) {
   g.total += dt
   g.cd = max(0, g.cd - dt)
   g.shield -= dt
+  g.surge = max(0, (g.surge || 0) - dt)
   g.spawn -= dt
   g.fire -= dt
   rest -= dt
@@ -644,11 +764,8 @@ function tick(dt) {
   loot = loot.filter((p) => !p.gone)
   if (loot.length < 34 && r() < dt * 0.73) drop(point(rand(60, 1540), rand(70, 1030)))
   g.boost = max(0, (g.boost || 0) - dt)
-  if (production(1).length && !evolved() && !g.vent) {
-    g.ventTime = (g.ventTime ?? 2) - dt
-    if (g.ventTime < 0) g.vent = polar(hub, r() * tau, 410)
-  }
   produce(dt)
+  forage(dt)
   trial(dt)
   if (mode !== "play") return
   if (g.spawn <= 0 && enemies.length < (g.boss ? 5 : 12)) {
@@ -658,7 +775,7 @@ function tick(dt) {
   if (g.fire <= 0) {
     let e = nearest(g, 388)
     if (e) {
-      g.fire = has(6) ? 0.245 : 0.48
+      g.fire = (has(6) ? 0.245 : 0.48) / (g.surge > 0 ? 1.5 : 1)
       let damage = (has(8) ? 23 : 14) + 2 * g.stage + (g.lineage === 3 ? 3 : 0)
       sting(g, e, damage, "#c9fffb")
       if (has(0)) for (let da of [-0.16, 0.16]) sting(g, e, damage * 0.78, "#ffd2c9", da)

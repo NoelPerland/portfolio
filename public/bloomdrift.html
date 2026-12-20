@@ -45,7 +45,7 @@ kbd{font:12px var(--sans);opacity:.88;border:1px solid currentColor;border-radiu
 #bossbar{width:30%;font-size:14px;padding:7px 15px}#bossbar>div{background:var(--line);height:5px;margin-top:5px}
 dialog{background:var(--panel);color:var(--paper);border:1px solid var(--line);width:min(590px,95vw);max-height:92dvh;border-radius:20px;padding:clamp(16px,3vw,32px);overscroll-behavior:contain}
 dialog::backdrop{background:var(--veil)}
-dialog h2{font-size:clamp(32px,5vw,45px);margin-bottom:12px}dialog p{margin:8px 0 14px;color:var(--sub)}strong,em{color:var(--foam);font-style:normal}dialog .row{margin-top:16px}dialog button{flex:auto}
+dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:6px 0;z-index:1}dialog h2{font-size:clamp(32px,5vw,45px);margin-bottom:12px}dialog p{margin:8px 0 14px;color:var(--sub)}strong,em{color:var(--foam);font-style:normal}dialog .row{margin-top:16px}dialog button{flex:auto}
 .pick{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--soft);margin-top:8px}
 .pick small{display:block;color:var(--sub);font-size:14px;font-weight:400;margin-top:4px}.pick b{color:var(--amber);white-space:nowrap}button.chosen{border-color:var(--foam)}
 #chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:15px 0;color:var(--sub)}#chain button{padding:8px;font-size:14px}
@@ -250,6 +250,8 @@ function validDive(s) {
   if (!validNodes(s.nodes)) return false
   if (!Array.isArray(s.targets) || s.targets.length !== [3, 4, 0][s.stage] || !s.targets.every(pos))
     return false
+  if (s.boss?.ward?.kind === "beam" && !Number.isFinite(s.boss.ward.held)) return false
+  if (s.ray?.snared && (!Number.isFinite(s.ray.warning) || !Number.isInteger(s.ray.rescues))) return false
   if (s.stage === 2 && (!pos(s.ray) || !Number.isFinite(s.ray.progress))) return false
   if ((s.vent && !pos(s.vent)) || (s.boss?.ward && !pos(s.boss.ward))) return false
   return (
@@ -346,8 +348,12 @@ function startStage() {
     spawn: 5,
     clock: 0,
     boost: 0,
+    autoTrade: false,
+    surge: 0,
     vent: null,
-    ventTime: 3,
+    ventTime: 0,
+    shoal: null,
+    nextShoal: true,
     trial: 0,
     boss: null,
     targets: [],
@@ -361,7 +367,13 @@ function startStage() {
       hp: 3,
       timer: 2,
     }))
-  if (a === 2) g.ray = { x: 180, y: 790, progress: 0 }
+  if (a === 2) g.ray = { x: g.tide % 2 ? 1420 : 180, y: 800, progress: 0, rescues: 0 }
+  if (g.tide) {
+    // Rotate routes between generations while keeping every target inside the arena.
+    const a = g.tide * 2.4
+    for (const p of g.targets)
+      Object.assign(p, polar(hub, atan2(p.y - hub.y, p.x - hub.x) + a, min(440, dist(p, hub))))
+  }
   for (let i = 0; i < 10; i++) drop(polar(g, (i * tau) / 10, 112 + i * 14))
   save()
 }
@@ -370,6 +382,9 @@ function run(resume = false, tide = 0, lineage = 0) {
   soundOn()
   if (resume) {
     g = structuredClone(saved)
+    if (g.shoal && !["x", "y", "angle", "time", "held"].every((k) => Number.isFinite(g.shoal[k])))
+      g.shoal = null
+    if (g.boss?.ward && !g.boss.ward.kind) g.boss.ward.kind = "seal"
     clearTransient()
     g.shield = 3
     g.vx = g.vy = 0
@@ -398,6 +413,49 @@ function run(resume = false, tide = 0, lineage = 0) {
 const evolved = () => g.traits.length > g.stage
 const production = (i) => g.nodes.filter((n) => n.kind === i)
 const food = () => production(0).reduce((a, b) => a + b.stock, 0)
+const shoalYield = () => [2, 8, 20][g.stage] + g.tide * 2
+function forage(dt) {
+  if (evolved() || g.genes >= cost() || !production(1).length) {
+    g.shoal = g.vent = null
+    g.autoTrade = false
+    return
+  }
+  if (g.autoTrade && g.stage > 0 && g.pearls >= 12) {
+    const trades = min(floor(g.pearls / 12), Math.ceil((cost() - g.genes) / 5))
+    g.pearls -= trades * 12
+    g.genes += trades * 5
+    tone(820)
+    if (g.genes >= cost()) {
+      g.autoTrade = false
+      g.shoal = g.vent = null
+      return
+    }
+  }
+  if (!g.shoal && !g.vent) {
+    g.ventTime = (g.ventTime ?? 0) - dt
+    if (g.ventTime > 0) return
+    if (g.nextShoal !== false) {
+      const angle = atan2(g.y - hub.y, g.x - hub.x) + 0.58
+      g.shoal = { ...polar(hub, 280, angle), angle, time: 11, held: 0 }
+    } else g.vent = polar(hub, r() * tau, 410)
+    g.nextShoal = !g.shoal
+  }
+  const s = g.shoal
+  if (!s) return
+  s.time -= dt
+  s.angle += dt * (0.34 + 0.055 * g.stage) * (g.tide % 2 ? -1 : 1)
+  Object.assign(s, polar(hub, s.angle, 280))
+  if (dist(g, s) < 87) s.held += dt
+  if (s.held >= 2) {
+    g.genes += shoalYield()
+    wave(s, 116, "#c0faff")
+    burst(s, "#e7ffff", 20)
+    tone(494, 0.46, 0.17, 988)
+    notify("Shoal caught! +" + shoalYield() + " genes")
+  } else if (s.time > 0) return
+  g.shoal = null
+  g.ventTime = 1
+}
 function produce(dt) {
   const filters = production(0)
   for (let [i, n] of g.nodes.entries()) {
@@ -515,6 +573,18 @@ function pulse() {
     notify("Current captured! Double production for 13s")
     tone(279, 0.7, 0.2, 982)
   }
+  if (g.boss?.ward?.kind === "counter") {
+    if (canParry(g.boss)) breakShield(g.boss)
+    else notify(dist(g, g.boss) > 215 ? "Too far away. Swim closer." : "Too early. Wait for the open ring.")
+  }
+  if (g.ray?.snared && dist(g, g.ray) < rad) {
+    g.ray.snared = false
+    g.ray.rescues++
+    heal(9)
+    wave(g.ray, 136, "#95ffe3")
+    tone(530, 0.5, 0.18, 865)
+    notify("Ray freed! +9 health")
+  }
   if (g.stage === 1 && evolved())
     for (let p of g.targets)
       if (p.hp > 0 && dist(g, p) < rad + 28) {
@@ -532,10 +602,20 @@ function hit(e, n) {
     e.hp = e.max * 0.5
     e.split = true
     shots = []
-    e.left = 1 + g.stage
-    e.ward = polar(hub, atan2(g.y - hub.y, g.x - hub.x) + PI * 0.77, 361)
+    e.charge = 3
+    e.ward =
+      g.stage === 0
+        ? { ...polar(hub, atan2(g.y - hub.y, g.x - hub.x) + PI * 0.77, 361), kind: "seal" }
+        : g.stage === 1
+          ? { ...point(e.x, e.y), kind: "counter" }
+          : { ...point(e.x, e.y), kind: "beam", held: 0 }
+    g.cd = 0
     wave(e, 105, "#93ffda")
-    notify("Follow the arrow to break the shield")
+    notify(
+      ["Swim through the gold seal", "Wait for the charge, then Pulse", "Protect the ray from the beam"][
+        g.stage
+      ],
+    )
     tone(490, 0.6, 0.18, 220)
     return
   }
@@ -584,32 +664,56 @@ function summon() {
   tone(67, 2, 0.27, 31)
   save()
 }
+function breakShield(e) {
+  burst(e.ward, "#aeffda", 22)
+  wave(e.ward, 98, "#bbffed")
+  heal(8)
+  tone(653, 0.5)
+  e.ward = null
+  e.fire = 1.6
+  e.charge = 3.6
+  notify("Shield down. Strike now!")
+}
+function canParry(e) {
+  return e.charge <= 1.35 && e.charge > -0.35 && dist(e, g) <= 215
+}
 function guardian(dt) {
-  let e = g.boss
+  const e = g.boss
   if (e.hp <= 0) {
     finishStage()
     return
   }
-  if (e.ward) {
+  const w = e.ward
+  if (w) {
     e.flash = 0
-    e.charge = 3
+    if (w.kind === "counter") {
+      e.charge -= dt
+      const a = atan2(g.y - e.y, g.x - e.x)
+      if (e.charge > 1) e.angle = a
+      if (e.charge <= 0) {
+        Object.assign(e, box(polar(e, e.angle, 480 * dt)))
+        if (dist(e, g) < 73) hurt(16)
+        if (e.charge < -0.6) {
+          e.charge = 3.3
+          notify("Move close. Pulse when the ring opens.")
+        }
+      } else if (e.charge > 1.35 && dist(e, g) > 135) Object.assign(e, box(polar(e, a, 105 * dt)))
+      Object.assign(w, point(e.x, e.y))
+      return
+    }
     e.fire -= dt
     if (e.fire < 0) {
       volley(e, 10, 109, g.clock)
       e.fire = 3
     }
-    if (dist(e.ward, g) < 53) {
-      burst(e.ward, "#aeffda", 22)
-      wave(e.ward, 98, "#bbffed")
-      heal(8)
-      tone(653, 0.5)
-      if (--e.left === 0) {
-        e.ward = null
-        e.fire = 1.6
-        e.charge = 3.6
-        notify("Shield down. Strike now!")
-      } else e.ward = polar(hub, atan2(e.ward.y - hub.y, e.ward.x - hub.x) + 2.36, 360)
-    }
+    if (w.kind === "beam") {
+      // Orbit the rescued ray on the inward side of the arena.
+      const a = atan2(hub.y - e.y, hub.x - e.x) + 0.63 * sin(g.clock * 1.35)
+      Object.assign(g.ray, box(polar(e, a, 425)))
+      Object.assign(w, point((e.x + g.ray.x) / 2, (e.y + g.ray.y) / 2))
+      if (dist(g, w) < 82) w.held += dt
+      if (w.held >= 3) breakShield(e)
+    } else if (dist(w, g) < 53) breakShield(e)
     return
   }
   let fierce = e.hp < e.max * 0.51
@@ -661,9 +765,24 @@ function trial(dt) {
     if (g.trial >= 4) summon()
   } else {
     let ray = g.ray
+    if (ray.rescues === undefined) ray.rescues = floor(ray.progress * 3)
+    if (ray.snared) {
+      ray.warning -= dt
+      if (ray.warning <= 0) {
+        volley(ray, 8, 105, g.clock)
+        ray.warning = 3
+      }
+      return
+    }
     if (dist(ray, g) < 202) {
-      ray.progress = min(1, ray.progress + dt / 24)
-      ray.x = 180 + 1240 * ray.progress
+      ray.progress = min(1, ray.progress + dt / 16)
+      if (ray.rescues < 2 && ray.progress >= (ray.rescues + 1) / 3) {
+        ray.snared = true
+        g.cd = 0
+        notify("Snared! Pulse beside the ray")
+        ray.warning = 2
+      }
+      ray.x = g.tide % 2 ? 1420 - 1240 * ray.progress : 180 + 1240 * ray.progress
       ray.y = 560 + 240 * cos(ray.progress * PI * 3)
     }
     if (ray.progress >= 1) summon()
@@ -685,6 +804,7 @@ function tick(dt) {
   g.total += dt
   g.cd = max(0, g.cd - dt)
   g.shield -= dt
+  g.surge = max(0, (g.surge || 0) - dt)
   g.spawn -= dt
   g.fire -= dt
   rest -= dt
@@ -733,11 +853,8 @@ function tick(dt) {
   loot = loot.filter((p) => !p.gone)
   if (loot.length < 34 && r() < dt * 0.73) drop(point(rand(60, 1540), rand(70, 1030)))
   g.boost = max(0, (g.boost || 0) - dt)
-  if (production(1).length && !evolved() && !g.vent) {
-    g.ventTime = (g.ventTime ?? 2) - dt
-    if (g.ventTime < 0) g.vent = polar(hub, r() * tau, 410)
-  }
   produce(dt)
+  forage(dt)
   trial(dt)
   if (mode !== "play") return
   if (g.spawn <= 0 && enemies.length < (g.boss ? 5 : 12)) {
@@ -747,7 +864,7 @@ function tick(dt) {
   if (g.fire <= 0) {
     let e = nearest(g, 388)
     if (e) {
-      g.fire = has(6) ? 0.245 : 0.48
+      g.fire = (has(6) ? 0.245 : 0.48) / (g.surge > 0 ? 1.5 : 1)
       let damage = (has(8) ? 23 : 14) + 2 * g.stage + (g.lineage === 3 ? 3 : 0)
       sting(g, e, damage, "#c9fffb")
       if (has(0)) for (let da of [-0.16, 0.16]) sting(g, e, damage * 0.78, "#ffd2c9", da)
@@ -821,6 +938,7 @@ function menu(title, desc, close, choices = [], buttons = []) {
   dismiss = close
   if (!panel.open) focusBefore = document.activeElement
   panel.innerHTML = '<h2 id="heading" tabindex="-1">' + title + "</h2><p>" + desc + "</p>"
+  panel.classList.toggle("reef", title === "Living reef")
   panel.append(...choices)
   const row = document.createElement("div")
   row.className = "row"
@@ -883,7 +1001,7 @@ $("audio").onclick = () => {
 function guide(back) {
   menu(
     "How to play",
-    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Pulse at a turquoise vent for double production. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
+    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
     back,
     [],
     [button("Got it", back, "primary")],
@@ -1021,10 +1139,18 @@ function reef(index = -1) {
     summary.className = "flow"
     const lines = filters.map((f) => {
       const links = nodes.filter((n) => n.source === nodes.indexOf(f))
+      if (!links.length) return "Filter " + (nodes.indexOf(f) + 1) + " needs a Loom."
       const rate = g.lineage === 1 ? 1.2 : 1,
         supply = (rate * f.level) / 4.3,
         demand = rate * links.reduce((a, l) => a + l.level / 3.5, 0)
-      const limit = !links.length ? "No loom connected" : supply < demand ? "Upgrade filter" : "Upgrade loom"
+      const limit =
+        supply < demand
+          ? f.level === 4
+            ? "Add a filter"
+            : "Upgrade filter"
+          : links.some((n) => n.level < 4)
+            ? "Upgrade loom"
+            : "Add a loom"
       return (
         "Filter " +
         (nodes.indexOf(f) + 1) +
@@ -1037,8 +1163,11 @@ function reef(index = -1) {
         "."
       )
     })
-    summary.innerHTML = "<strong>Base output before healing and boosts</strong>" + lines.join("<br>")
-    list.push(summary, chain)
+    if (production(1).length) {
+      summary.innerHTML = "<strong>Output before boosts and healing</strong>" + lines.join("<br>")
+      list.push(summary)
+    }
+    list.push(chain)
   }
   if (index === -1) {
     species.forEach(([name, price, detail], k) => {
@@ -1048,7 +1177,7 @@ function reef(index = -1) {
           button(
             "<span>" + name + "<small>" + detail + "</small></span><b>" + price + " pearls</b>",
             () => buy(k),
-            "pick",
+            k === 1 && !production(1).length ? "pick chosen" : "pick",
             g.pearls < price,
           ),
         )
@@ -1125,6 +1254,14 @@ function reef(index = -1) {
     }
   }
   const buttons = [button("Back to sea", resumePlay, "primary")]
+  if (index === -1 && !evolved() && g.stage > 0 && production(1).length && g.genes < cost()) {
+    buttons.push(
+      button(g.autoTrade ? "Stop auto-trade" : "Auto-trade 12 pearls for 5 genes until ready", () => {
+        g.autoTrade = !g.autoTrade
+        resumePlay()
+      }),
+    )
+  }
   if (index !== -1) buttons.unshift(button("Build", () => reef()))
   menu(
     "Living reef",
@@ -1148,10 +1285,22 @@ function evolve() {
       "Your form",
       g.traits
         .map((i) => "<strong>" + organs.flat()[i][0] + "</strong> — " + organs.flat()[i][1])
-        .join("<br>") + "<br><br>Next mutation opens after the guardian. Spare genes can mend your bell.",
+        .join("<br>") + "<br><br>Spend genes to heal or fire 50% faster for eight seconds.",
       resumePlay,
       [],
       [
+        button(
+          "Rapid fire for 12 genes",
+          () => {
+            g.genes -= 12
+            g.surge = 8
+            g.fire = 0
+            tone(490, 0.4, 0.18, 960)
+            resumePlay()
+          },
+          "",
+          g.genes < 12 || g.surge > 0,
+        ),
         button(
           "Heal 35 for 2 genes",
           () => {
@@ -1181,7 +1330,7 @@ function evolve() {
         "<span>" + name + "<small>" + desc + "</small></span><b>" + cost() + " genes</b>",
         () => {
           g.genes -= cost()
-          g.vent = null
+          g.vent = g.shoal = null
           g.traits.push(g.stage * 3 + i)
           g.hp = hpMax()
           wave(g, 180, "#ffb4cc")
@@ -1289,10 +1438,11 @@ function finishStage() {
   }
 }
 function target() {
+  if (!evolved() && g.genes >= cost()) return null
   if (!evolved())
     return !production(1).length
       ? loot.reduce((a, p) => (!a || dist(g, p) < dist(g, a) ? p : a), null)
-      : g.vent
+      : g.shoal || g.vent
   if (g.boss) return g.boss.ward || g.boss
   if (g.stage === 0) return g.targets[g.trial]
   if (g.stage === 1) return g.targets.filter((p) => p.hp > 0).sort((a, b) => dist(g, a) - dist(g, b))[0]
@@ -1322,27 +1472,47 @@ function updateHUD() {
   $("evolve").classList.toggle("primary", can)
   $("reef").classList.toggle("primary", !evolved() && ((!f && g.pearls >= 6) || (!!f && !l && g.pearls >= 8)))
   let a, b
-  if (!evolved() && (!f || !l)) {
+  if (!can && !evolved() && (!f || !l)) {
     let need = f ? 8 : 6,
       name = f ? "loom" : "filter"
     a =
       g.pearls >= need ? "Open Reef and plant a " + name : "Gather " + (need - g.pearls) + " more gold pearls"
     b = !f ? "Drag or use arrows to swim. Stings fire automatically." : "A loom converts plankton into genes."
   } else if (!evolved()) {
-    a = can ? "Open Evolve and choose a mutation" : "Weave genes  " + g.genes + " / " + cost()
+    a = can
+      ? "Open Evolve and choose a mutation"
+      : (g.autoTrade ? "Auto-trading  " : "Weave genes  ") + g.genes + " / " + cost()
     b = can
       ? "Your next trial awaits."
-      : g.vent
-        ? "Pulse near the turquoise vent to double production."
-        : g.boost > 0
-          ? "Double production for " + Math.ceil(g.boost) + "s."
-          : "Open Reef to upgrade your filters and looms."
+      : g.shoal
+        ? "Swim with the shoal for +" + shoalYield() + " genes (" + Math.ceil(g.shoal.time) + "s left)."
+        : g.vent
+          ? "Pulse near the turquoise vent to double production."
+          : g.boost > 0
+            ? "Double production for " + Math.ceil(g.boost) + "s."
+            : g.stage > 0 && g.pearls >= 12
+              ? "Open Reef to upgrade or trade pearls for genes."
+              : "Open Reef to upgrade your filters and looms."
   } else if (g.boss?.ward) {
-    a = "Swim through the seals  /  " + g.boss.left + " left"
-    b = "Break the shield. Follow the gold compass."
+    const w = g.boss.ward
+    if (w.kind === "counter") {
+      a = canParry(g.boss) ? "Pulse now!" : "Counter the charge"
+      b = dist(g, g.boss) > 215 ? "Swim closer to Splitfin." : "Pulse when the ring opens around Splitfin."
+    } else if (w.kind === "beam") {
+      a = "Intercept the beam  " + floor((w.held / 3) * 100) + "%"
+      b = "Stay in the moving circle to protect the ray."
+    } else {
+      a = "Swim through the gold seal"
+      b = "Break the shield. Follow the gold compass."
+    }
   } else if (g.boss) {
     a = "Defeat " + z[1]
-    b = "Stay close to fire. Pulse clears enemy shots."
+    b =
+      g.surge > 0
+        ? "Rapid fire: " + Math.ceil(g.surge) + "s"
+        : g.genes >= 12
+          ? "Open Evolve for rapid fire. Dodge the charge."
+          : "Stay close to fire. Pulse clears enemy shots."
   } else {
     a =
       z[2] +
@@ -1354,6 +1524,14 @@ function updateHUD() {
       "Stay inside the ray’s circle to lead it home.",
     ][g.stage]
   }
+  if (g.ray?.snared) {
+    a = "Free the trapped ray"
+    b = "Swim beside the ray and Pulse."
+  }
+  $("pulse").classList.toggle(
+    "primary",
+    !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
+  )
   label("goal", a)
   label("tip", b)
 }
@@ -1854,6 +2032,32 @@ function network() {
   }
 }
 function objective() {
+  const s = g.shoal
+  if (s) {
+    const near = dist(g, s) < 87
+    haze(s.x, s.y, 110, "#69caff66")
+    arc(s.x, s.y, 87, near ? "#fffac6" : "#97ddff", 2)
+    arc(s.x, s.y, 81, "#ffe395", 6, -PI / 2 + PI * s.held, -PI / 2)
+    for (let i = 0; i < 11; i++) {
+      const angle = s.angle + PI / 2 + (g.tide % 2 ? PI : 0)
+      c.save()
+      c.translate(s.x, s.y)
+      c.rotate(angle)
+      const x = 41 * cos(i * 2.35) + sin(i + t * 4) * 6,
+        y = 48 * sin(i * 1.72)
+      oval(x, y, 10, 4, "#dffbff")
+      path(
+        [
+          [x - 8, y],
+          [x - 16, y - 5],
+          [x - 16, y + 5],
+        ],
+        "#78d7ff",
+      )
+      dot(x + 5, y, 1.6, "#04314e")
+      c.restore()
+    }
+  }
   if (g.vent) {
     let v = g.vent
     haze(v.x, v.y, 90, "#57ffe474")
@@ -1867,6 +2071,31 @@ function objective() {
     const p = g.boss.ward
     dot(g.boss.x, g.boss.y, 92, "#85fff625")
     arc(g.boss.x, g.boss.y, 92, "#89ffe7", 3)
+    if (p.kind === "counter") {
+      const ready = canParry(g.boss),
+        color = ready ? "#aaffda" : "#ff9569"
+      arc(p.x, p.y, 215, color + "82", 2)
+      arc(p.x, p.y, ready ? 120 : 92 + clamp(g.boss.charge - 1.35, 0, 1.95) * 55, color, ready ? 9 : 4)
+      if (ready)
+        for (let i = 0; i < 8; i++) {
+          const u = polar(p, (i * PI) / 4, 144)
+          dot(u.x, u.y, 5, color)
+        }
+      return
+    }
+    if (p.kind === "beam") {
+      const beam = [
+          [g.boss.x, g.boss.y],
+          [g.ray.x, g.ray.y],
+        ],
+        col = dist(p, g) < 82 ? "#90ffe5" : "#ff927b"
+      path(beam, col + "40", 22)
+      path(beam, col, 4)
+      ray(g.ray, 46, "#96fbea")
+      arc(p.x, p.y, 82, col, 2)
+      arc(p.x, p.y, 76, "#ffe4a5", 7, -PI / 2 + (tau * p.held) / 3, -PI / 2)
+      return
+    }
     path(
       [
         [g.boss.x, g.boss.y],
@@ -1902,7 +2131,23 @@ function objective() {
         arc(p.x, p.y, 18, "#fff4be", 6, (tau * p.hp) / 3)
       }
   } else {
-    arc(g.ray.x, g.ray.y, 202, dist(g.ray, g) < 202 ? "#8affd5" : "#ffd78b", 2)
+    if (g.ray.snared) {
+      arc(g.ray.x, g.ray.y, 72, "#ffcc7b", 5, tau * min(1, g.ray.warning / 2))
+      for (let j = 0; j < 7; j++) {
+        const a = polar(g.ray, (j * tau) / 7, 67),
+          b = polar(g.ray, ((j + 3) * tau) / 7, 67)
+        path(
+          [
+            [a.x, a.y],
+            [b.x, b.y],
+          ],
+          "#ff856e",
+          4,
+        )
+        dot(a.x, a.y, 6, "#ffcf92")
+      }
+    }
+    arc(g.ray.x, g.ray.y, g.ray.snared ? 166 : 202, dist(g.ray, g) < 202 ? "#8affd5" : "#ffd78b", 2)
     ray(g.ray, 46, "#96fbea")
   }
 }
@@ -1951,6 +2196,7 @@ function drawScene(dt) {
     dot(q.x, q.y, 8, "#ff654a")
     dot(q.x, q.y, 4, "#fff1c1")
   }
+  if (g.surge > 0) arc(x, y, 45, "#ffd796", 3, (tau * g.surge) / 8)
   if (has(3))
     for (let i = 0; i < 2; i++) {
       let p = polar(g, t * 1.7 + PI * i, 63)

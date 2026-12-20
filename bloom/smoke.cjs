@@ -60,7 +60,27 @@ async function desktop(browser) {
       .filter({ hasText: new RegExp("^" + name) })
       .click()
   }
-  await page.waitForFunction(() => g.genes >= 4, null, { timeout: 35000 })
+  await page.waitForFunction(() => g.shoal)
+  // Follow the moving school rather than waiting for four passive gene cycles.
+  await page.mouse.down()
+  try {
+    for (let i = 0; i < 100; i++) {
+      const aim = await page.evaluate(
+        () =>
+          g.shoal && {
+            x: W / 2 + (g.shoal.x - cam.x) * zoom,
+            y: H / 2 + (g.shoal.y - cam.y) * zoom,
+          },
+      )
+      if (!aim) break
+      await page.mouse.move(Math.max(100, Math.min(1260, aim.x)), Math.max(100, Math.min(650, aim.y)))
+      await page.waitForTimeout(100)
+    }
+  } finally {
+    await page.mouse.up()
+  }
+  assert.equal(await page.evaluate(() => g.genes - g.crafted), 2, "First shoal gives two bonus genes")
+  await page.waitForFunction(() => g.genes >= 4 && target() === null, null, { timeout: 25000 })
   await page.keyboard.press("e")
   await page.locator("dialog .pick").filter({ hasText: "Nettle" }).click()
   await page.waitForFunction(() => document.querySelector("#goal").textContent.includes("rings"))
@@ -79,7 +99,7 @@ async function desktop(browser) {
   await classic.locator("#hud").waitFor()
   await page.click("#classicBack")
   await page.getByRole("button", { name: "Continue dive" }).waitFor()
-  console.log("PASS desktop movement, pause, automatic production, mutation, save and Classic")
+  console.log("PASS desktop movement, pause, shoal catch, automatic production, mutation, save and Classic")
 }
 
 async function mobile(browser) {
