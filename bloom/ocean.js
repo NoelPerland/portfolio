@@ -8,9 +8,9 @@ let W,
   dust = [],
   school = []
 const palettes = [
-  ["#78ebd9", "#136a82", "#072d47", "#021629", "#041826", "#55cbbb", "#ff937e"],
-  ["#fab39d", "#704878", "#221c4d", "#100f2b", "#100d23", "#c989da", "#ff845c"],
-  ["#80abd8", "#243e74", "#101b42", "#050b20", "#060f23", "#3890c7", "#9797ff"],
+  ["#affff0", "#12cddd", "#0980b7", "#104180", "#082f6e", "#4bfadd", "#ff8074"],
+  ["#ffc78d", "#c65dcc", "#6334ae", "#231965", "#100d23", "#c989da", "#ff845c"],
+  ["#79fded", "#1376be", "#153a94", "#091950", "#060f23", "#3890c7", "#9797ff"],
 ]
 const gradient = (grad, ...colors) => {
   colors.forEach((v, i) => grad.addColorStop(i / (colors.length - 1), v))
@@ -67,6 +67,12 @@ function resize() {
     if (active) drawScene(0)
     else titleArt()
   }
+}
+// Each Blender cell has a transparent margin around the object.
+function gardenArt(ctx, index, x, y, size) {
+  if (!garden.naturalWidth) return
+  const side = size * 2
+  ctx.drawImage(garden, (index % 4) * 384, floor(index / 4) * 384, 384, 384, x - size, y - size, side, side)
 }
 function setSea(id) {
   zoneId = id
@@ -198,11 +204,11 @@ function setSea(id) {
             0.047 * cos(a * 0.013 + j * 3) +
             0.025 * sin(a * 0.037) +
             f() * 0.035)
-      let h = H * (0.012 + f() * 0.046) * (0.6 + n)
+      let h = min(H, W * 0.95) * (0.012 + f() * 0.038) * (0.6 + n)
       b.fillStyle = col
       b.fillRect(a - 5, y, 18, H)
       oval(a, y, h, h * 0.73, col, 0, b)
-      if (f() < 0.123) fan(a, y, h * (1 + f()), f() * 1.5 - 0.75, 5, col)
+      if (f() < 0.075) fan(a, y, h * (1 + f()), f() * 1.5 - 0.75, 4, col)
       if (f() < 0.115) kelp(a, y, h * (1 + f() * 3), col)
       if (j === 2 && f() < 0.048) {
         haze(a, y - h, 42, colors[5] + "44", b)
@@ -220,6 +226,21 @@ function setSea(id) {
     haze(a, y, 13, colors[5] + "6a", b)
     oval(a, y, 0.8 + f() * 2, 1.7, colors[5], 0, b)
   }
+  // Bake sea gardens into the parallax layer, leaving open water in the center.
+  for (let j = 0; j < 2; j++) {
+    b.globalAlpha = j ? 1 : 0.50
+    for (let i = 0; i < 13; i++) {
+      const u = i / 12
+      const size = min(W * 0.32, H * 0.235) * (0.62 + f() * 0.55)
+      const y = H * (0.94 + 0.055 * j - 0.21 * (2 * u - 1) ** 2 + f() * 0.09)
+      b.save()
+      b.translate(u * W, y)
+      b.rotate((0.5 - u) * 0.65 + f() * 0.34 - 0.17)
+      gardenArt(b, 6 + [0, 1, 3, 2, id][(i + 2 * id + j) % 5], 0, 0, size)
+      b.restore()
+    }
+  }
+  b.globalAlpha = 1
   dust = Array.from({ length: Math.floor(min(430, (W * H) / 3000 + 95)) }, () => [
     f() * W,
     f() * H,
@@ -258,10 +279,10 @@ function ocean(title) {
     c.fillStyle = gradient(
       tall ? c.createLinearGradient(0, H * 0.25, 0, H * 0.76) : c.createLinearGradient(0, 0, W * 0.78, 0),
       "#021222" + (tall ? "00" : "dc"),
-      "#041628" + (tall ? "94" : "94"),
+      "#042653" + (tall ? "cc" : "ad"),
       "#031424" + (tall ? "ed" : "00"),
     )
-  } else c.fillStyle = "#02132683"
+  } else c.fillStyle = "#051c443f"
   c.fillRect(0, 0, W, H)
   for (let [x, y, s, a] of dust) {
     c.globalAlpha = 0.43 + 0.31 * sin(a + t)
@@ -279,18 +300,18 @@ function medusa(x, y, h, angle, phase = 0) {
   c.save()
   c.translate(x, y)
   c.rotate(angle)
-  const i = floor((t * 0.75 + phase) * 32) % 32
-  c.drawImage(sprite, (i % 8) * 384, floor(i / 8) * 512, 384, 512, -h * 0.375, -h * 0.178, h * 0.75, h)
+  const i = floor((t * 0.86 + phase) * 16) % 16
+  c.drawImage(sprite, (i % 4) * 512, floor(i / 4) * 640, 512, 640, -h * 0.4, -h * 0.31, h * 0.8, h)
   c.restore()
 }
 function titleArt() {
   const tall = W <= 620 && W < H,
-    h = tall ? min(W * 1.14, H * 0.51) : min(W * 0.52, H * 0.89)
-  const x = W * (tall ? 0.51 : 0.734) + h * 0.017 * sin(t * 0.63),
-    y = H * (tall ? 0.13 : 0.26) + h * 0.021 * cos(t * 1.3)
-  c.globalAlpha = 0.54
-  medusa(x + h * 0.41, y + h * 0.19, h * 0.23, 0.33, 0.2)
-  medusa(x - h * 0.37, y + h * 0.39, h * 0.16, -0.33, 0.6)
+    h = tall ? min(W * 0.95, H * 0.45) : min(W * 0.47, H * 0.78)
+  const x = W * (tall ? 0.51 : 0.748) + h * 0.017 * sin(t * 0.63),
+    y = H * (tall ? 0.155 : 0.32) + h * 0.021 * cos(t * 1.3)
+  c.globalAlpha = 0.93
+  medusa(x + h * 0.41, y + h * 0.38, h * 0.23, 0.33, 0.2)
+  medusa(x - h * 0.4, y - h * 0.09, h * 0.16, -0.33, 0.6)
   c.globalAlpha = 1
   haze(x, y, h * 0.41, "#ffa4b739")
   medusa(x, y, h, 0.22 + sin(t * 0.7) * 0.09)
@@ -389,13 +410,8 @@ function network() {
     const { x, y } = spawnAt(i),
       col = ["#89ffde", "#ffb4db", "#ffd69b", "#95efab", "#ffc174", "#89c7ff"][n.kind]
     haze(x, y, 53, col + "45")
-    dot(x, y, 25, "#09253b")
-    arc(x, y, 25, col, 1.6)
-    for (let j = 0; j < 6; j++) {
-      const a = (j * PI) / 3 + 0.15 * t
-      oval(x + cos(a) * 12, y + sin(a) * 12, 10, n.kind === 0 ? 4 : 2.2, col, a + n.kind * 0.54)
-    }
-    dot(x, y, 6, col)
+    oval(x, y + 18, 30, 12, "#08205b77")
+    gardenArt(c, n.kind, x, y - 3 + sin(t * 3 + i) * 2, 67 + n.level * 4)
     for (let k = 0; k < n.level; k++) dot(x + (k - (n.level - 1) * 0.5) * 7, y + 33, 2.4, col)
     if (!n.kind) arc(x, y, 29, col, 2, (tau * n.stock) / 8)
     if (n.kind === 4) arc(x, y, 29, col, 3, (tau * n.stock) / (2 + n.level))
@@ -403,6 +419,19 @@ function network() {
   }
 }
 function objective() {
+  if (g.trail) {
+    const stars = trailPoints()
+    c.save()
+    c.setLineDash([6, 9])
+    path(stars.map(p => [p.x, p.y]), "#fff5abbb", 3)
+    c.restore()
+    stars.forEach((star, i) => {
+      c.globalAlpha = i ? 0.65 : 1
+      if (!i) arc(star.x, star.y, 31 + 3 * sin(5 * t), "#fff5be", 3)
+      gardenArt(c, 11, star.x, star.y, i ? 34 : 51)
+    })
+    c.globalAlpha = 1
+  }
   const s = g.shoal
   if (s) {
     const near = dist(g, s) < 87
@@ -541,8 +570,8 @@ function drawScene(dt) {
     if (Math.abs(p.x - cam.x) * zoom > W * 0.55 || Math.abs(p.y - cam.y) * zoom > H * 0.55) continue
     let v = p.y + 3 * sin(p.phase + 2 * t)
     haze(p.x, v, 23, "#ffb24299")
-    dot(p.x, v, p.n > 1 ? 8 : 6, "#ffce67")
-    dot(p.x - 1, v - 2, 2.8, "#fffce6")
+    dot(p.x, v, p.n > 1 ? 14 : 11, "#693a38")
+    gardenArt(c, 10, p.x, v, p.n > 1 ? 27 : 21)
   }
   network()
   objective()
@@ -573,6 +602,16 @@ function drawScene(dt) {
       let p = polar(g, t * 1.7 + PI * i, 63)
       medusa(p.x, p.y, 46, 0, 0.4)
     }
+  if (g.sunbell && starRank()) {
+    const buddy = starPosition()
+    const size = 25 + starRank() * 4
+    for (let j = 1; j <= 4; j++) {
+      const spark = polar(g, g.clock * 2.45 - j * 0.125, 80)
+      dot(spark.x, spark.y, 4 - j * 0.7, "#ffec9990")
+    }
+    gardenArt(c, 11, buddy.x, buddy.y, size)
+    for (const sign of [-1,1]) dot(buddy.x + sign * 3.2, buddy.y, 1.65, "#311737")
+  }
   if (g.shield > 0) {
     dot(x, y, 40, "#b7fff319")
     arc(x, y, 39, "#bffff0", 2)
@@ -589,7 +628,7 @@ function drawScene(dt) {
     for (let i = 0; i < 6; i++) arc(x, y, 33, "#f8ce90", 3, (i * PI) / 3 + 0.49 + t, (i * PI) / 3 + t)
   if (has(1) || has(6)) for (let i of [-1, 1]) oval(x + i * 24, y + 12, 6, 19, "#9bfff2aa", i * 0.43)
   haze(x, y, 58, "#ffb1cb55")
-  medusa(x, y, 112 + g.traits.length * 5, clamp(g.vx / 410, -0.62, 0.62))
+  medusa(x, y, 91 + g.traits.length * 6, clamp(g.vx / 410, -0.62, 0.62))
   for (let a of rings) {
     a.life -= dt
     if (a.life <= 0) continue
@@ -675,6 +714,7 @@ function frame(ms) {
   requestAnimationFrame(frame)
 }
 addEventListener("resize", resize)
+garden.addEventListener("load", () => setSea(zoneId))
 resize()
 soundIcon()
 home()

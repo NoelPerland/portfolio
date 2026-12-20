@@ -49,7 +49,7 @@ const species = [
   ["Skimmer", 18, "Sends a collector to retrieve pearls while you fight."],
 ]
 const has = (i) => g.traits.includes(i),
-  cost = () => [4, 28, 84][g.stage] + g.tide * [14, 34, 72][g.stage],
+  cost = () => (g.sunbell ? [14, 66, 154] : [4, 28, 84])[g.stage] + g.tide * [14, 34, 72][g.stage],
   hpMax = () => 100 + (has(2) ? 45 : 0) + (has(8) ? 75 : 0) + 10 * min(profile.wins, 5)
 const box = (p) => {
   p.x = clamp(p.x, 45, 1555)
@@ -59,7 +59,7 @@ const box = (p) => {
 const hub = point(800, 550),
   spawnAt = (i) => polar(hub, (i * PI) / 4 - PI / 2, i % 2 ? 282 : 235)
 let g,
-  profile = { wins: 0, seen: [], best: 0, forms: [], blueprint: [], highest: 0 },
+  profile = { stars: 0, wins: 0, seen: [], best: 0, forms: [], blueprint: [], highest: 0 },
   saved = null,
   mode = "home",
   active = false
@@ -103,6 +103,7 @@ try {
     profile.seen = data.profile.seen.filter((n) => [0, 1, 2].includes(n))
     for (let k of ["wins", "best"])
       if (Number.isFinite(data.profile[k]) && data.profile[k] >= 0) profile[k] = data.profile[k]
+    if (Number.isSafeInteger(data.profile.stars) && data.profile.stars >= 0) profile.stars = data.profile.stars
     saved = validDive(data.saved) ? data.saved : null
     muted = data.muted !== false
     soft = data.soft === true || soft
@@ -265,6 +266,7 @@ function startStage() {
     ventTime: 0,
     shoal: null,
     nextShoal: true,
+    trail: null,
     trial: 0,
     boss: null,
     targets: [],
@@ -293,6 +295,11 @@ function run(resume = false, tide = 0, lineage = 0) {
   soundOn()
   if (resume) {
     g = structuredClone(saved)
+    // Older dives retain their original prices. A broken optional trail must not invalidate a dive.
+    g.sunbell = g.sunbell === true
+    if (!Number.isSafeInteger(g.trails) || g.trails < 0) g.trails = 0
+    if (g.trail && (!Number.isInteger(g.trail.step) || g.trail.step < 0 || g.trail.step >= 5 ||
+        !Number.isFinite(g.trail.angle) || !Number.isFinite(g.trail.time) || !(g.trail.time > 0 && g.trail.time <= 15))) g.trail = null
     if (g.shoal && !["x", "y", "angle", "time", "held"].every((k) => Number.isFinite(g.shoal[k])))
       g.shoal = null
     if (g.boss?.ward && !g.boss.ward.kind) g.boss.ward.kind = "seal"
@@ -304,6 +311,7 @@ function run(resume = false, tide = 0, lineage = 0) {
       stage: 0,
       tide,
       lineage,
+      sunbell: true,
       pearls: 3 + min(profile.wins * 2, 12),
       genes: 0,
       traits: [],
@@ -325,22 +333,61 @@ const evolved = () => g.traits.length > g.stage
 const production = (i) => g.nodes.filter((n) => n.kind === i)
 const food = () => production(0).reduce((a, b) => a + b.stock, 0)
 const shoalYield = () => [2, 8, 20][g.stage] + g.tide * 2
+// A vent draws a five-star spiral leading back into the reef.
+const starRank = () => profile.stars >= 8 ? 3 : profile.stars >= 3 ? 2 : profile.stars >= 1 ? 1 : 0
+const starPosition = () => polar(g, g.clock * 2.45, 80)
+const trailYield = () => [2, 6, 14][g.stage]
+function trailPoint(step) {
+  const turn = (g.tide + g.stage) % 2 ? -1 : 1
+  return polar(hub, g.trail.angle + turn * (step + 1) * 0.53, 365 - step * 53)
+}
+function trailPoints() {
+  return Array.from({length: 5 - g.trail.step}, (_, i) => trailPoint(g.trail.step + i))
+}
+function swimTrail(dt) {
+  const trail = g.trail
+  trail.time -= dt
+  if (trail.time <= 0) {
+    g.trail = null
+    return
+  }
+  const star = trailPoint(trail.step)
+  if (dist(g, star) > 53) return
+  g.pearls++
+  wave(star, 64, "#ffe672")
+  burst(star, "#fff3ad", 8)
+  tone([392, 494, 587, 784, 988][trail.step], 0.34)
+  if (++trail.step === 5) {
+    g.genes += trailYield()
+    g.trail = null
+    g.trails = (g.trails || 0) + 1
+    wave(g, 150, "#ffcb4b")
+    const previousRank = starRank()
+    profile.stars++
+    const reward = !previousRank ? "Nova joined you!" : starRank() > previousRank
+      ? "Nova grew to rank " + starRank() + "!" : "Star trail complete!"
+    notify(reward + " +" + trailYield() + " genes")
+    save()
+  }
+}
 function forage(dt) {
-  if (evolved() || g.genes >= cost() || !production(1).length) {
-    g.shoal = g.vent = null
+  if (evolved() || !production(1).length) {
+    g.trail = g.shoal = g.vent = null
     g.autoTrade = false
     return
   }
-  if (g.autoTrade && g.stage > 0 && g.pearls >= 12) {
+  if (g.autoTrade && g.stage > 0 && g.pearls >= 12 && g.genes < cost()) {
     const trades = min(floor(g.pearls / 12), Math.ceil((cost() - g.genes) / 5))
     g.pearls -= trades * 12
     g.genes += trades * 5
     tone(820)
-    if (g.genes >= cost()) {
-      g.autoTrade = false
-      g.shoal = g.vent = null
-      return
-    }
+  }
+  if (g.trail) swimTrail(dt)
+  // A started trail can still hatch Nova while Evolve is ready.
+  if (g.genes >= cost()) {
+    g.autoTrade = false
+    g.shoal = g.vent = null
+    return
   }
   if (!g.shoal && !g.vent) {
     g.ventTime = (g.ventTime ?? 0) - dt
@@ -476,12 +523,13 @@ function pulse() {
   }
   if (g.vent && dist(g.vent, g) < rad + 24) {
     g.boost = 13
-    g.ventTime = 18
+    g.ventTime = 16
+    if (g.sunbell) g.trail = { angle: atan2(g.vent.y - hub.y, g.vent.x - hub.x), step: 0, time: 15 }
     g.pearls += 4
     burst(g.vent, "#9dffe2", 35, 210)
     wave(g.vent, 135, "#95ffe3")
     g.vent = null
-    notify("Current captured! Double production for 13s")
+    notify(g.sunbell ? "Double production! Follow the stars." : "Double production for 13s")
     tone(279, 0.7, 0.2, 982)
   }
   if (g.boss?.ward?.kind === "counter") {
@@ -778,6 +826,7 @@ function tick(dt) {
       g.fire = (has(6) ? 0.245 : 0.48) / (g.surge > 0 ? 1.5 : 1)
       let damage = (has(8) ? 23 : 14) + 2 * g.stage + (g.lineage === 3 ? 3 : 0)
       sting(g, e, damage, "#c9fffb")
+      if (starRank() && g.sunbell) sting(starPosition(), e, 2 + starRank(), "#ffe167")
       if (has(0)) for (let da of [-0.16, 0.16]) sting(g, e, damage * 0.78, "#ffd2c9", da)
       if (has(3)) for (let i = 0; i < 2; i++) sting(polar(g, t * 1.7 + PI * i, 63), e, 9, "#ffada0")
       tone(512, 0.07, 0.03, 285)

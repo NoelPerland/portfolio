@@ -50,6 +50,8 @@ const { join } = require("path")
               trial: g.trial,
               pearls: g.pearls,
               genes: g.genes,
+              trails: g.trails || 0,
+              rank: starRank(),
               traits: g.traits,
               craft: g.crafted,
               kills: g.kills,
@@ -158,7 +160,7 @@ const { join } = require("path")
               const ward = g.boss?.ward
               const shoal = g.shoal
               const snared = g.ray?.snared
-              const cue = ward?.kind || (snared ? "snare" : shoal ? "shoal" : null)
+              const cue = ward?.kind || (snared ? "snare" : g.trail ? "trail" : shoal ? "shoal" : null)
               if (cue && !seen.has(cue)) {
                 seen.add(cue)
                 return record(cue)
@@ -190,7 +192,7 @@ const { join } = require("path")
           }, scenario)
           if (data.event !== "swim") console.log(scenario, JSON.stringify(data))
           if (
-            ["boss", "seal", "shoal", "snare", "beam", "counter"].includes(data.event) &&
+            ["boss", "seal", "shoal", "trail", "snare", "beam", "counter"].includes(data.event) &&
             process.env.CAPTURE
           )
             await p.screenshot({

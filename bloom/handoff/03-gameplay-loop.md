@@ -12,11 +12,15 @@ Use Game Playtest before delivery. Replay the same seed and build choices before
 
 ## First dive
 
-The hatchling starts with three pearls. Follow the gold compass, spend six pearls on a Filter and eight on a Loom. The first Loom links automatically. A Filter harvests plankton and a Loom turns two plankton into one gene. At four genes choose a mutation. The next objective becomes the trial. A missing Loom must never hide an active trial.
+The hatchling starts with three pearls. Follow the gold compass, spend six pearls on a Filter and eight on a Loom. The first Loom links automatically. A Filter harvests plankton and a Loom turns two plankton into one gene. At 14 genes choose a mutation. The next objective becomes the trial. A missing Loom must never hide an active trial.
 
 Swim with arrows, WASD or drag. Stingers target enemies automatically. Pulse clears nearby shots, grants brief protection and damages nearby enemies. A vent competes for the same cooldown. Capturing it grants four pearls and doubles production for 13 seconds. The player chooses between faster growth and keeping a defensive action ready.
 
 The first Loom brings a moving shoal. Stay within 87 units for two cumulative seconds during its 11-second visit. It awards 2, 8 or 20 genes by habitat, plus two per higher tide. Catching or missing it leads to a vent. Ignoring either opportunity leaves normal production running.
+
+## Star trails
+
+A vent starts a 15-second spiral. Enter the five stars in order within 53 units. Each pays a pearl. The final star adds 2, 6 or 14 genes by habitat. Missing a trail leaves production untouched. Evolution ends the trail, reaching the price alone does not. Nova gains ranks at 1, 3 and 8 completed trails across dives. The companion fires a homing bolt for 3, 4 or 5 damage on each volley. Its position uses simulation time. Legacy dives retain the 4, 28 and 84 gene prices and omit Nova.
 
 ## Economy and bottlenecks
 
@@ -32,9 +36,9 @@ From Violet rift onward, auto-trade exchanges 12 pearls for five genes per batch
 
 | Habitat | Base genes | Extra per tide | Trial | Guardian |
 | --- | ---: | ---: | --- | --- |
-| Sunlit gardens | 4 | 14 | Swim through three rings in order. | Tidekeeper |
-| Violet rift | 28 | 34 | Pulse near four thorn nests until destroyed. | Splitfin |
-| Midnight trench | 84 | 72 | Stay within 202 world units of the young ray for 16 cumulative seconds. Pulse to release it twice. | Pale Crown |
+| Sunlit gardens | 14 | 14 | Swim through three rings in order. | Tidekeeper |
+| Violet rift | 66 | 34 | Pulse near four thorn nests until destroyed. | Splitfin |
+| Midnight trench | 154 | 72 | Stay within 202 world units of the young ray for 16 cumulative seconds. Pulse to release it twice. | Pale Crown |
 
 Each stage offers three mutations. Nine traits give 27 complete forms. A guardian raises a shield at half health. Damage pauses until the player breaks it. Swim through Tidekeeper’s seal. For Splitfin, move within 215 units and Pulse when the charge ring opens. Missing costs time and exposes the player to a dash, then the window repeats. For Pale Crown, protect the rescued ray by holding the moving beam midpoint for three cumulative seconds within 82 units. Higher tides rotate ring and nest positions and reverse the escort on odd tides. Death preserves the reef, trial and chosen mutations. The current guardian recovers.
 
@@ -44,4 +48,4 @@ A victory records the completed form. Higher Tide preserves the qualifying reef 
 
 Run `node bloom/playtest.cjs 000growrepeat` for two consecutive dives with painting enabled. The digits select one mutation per habitat. Compare `112` with `112grow` to isolate the effect of upgrades under the same seed. The [full matrix](../README.md#automated-playtests) exercises every form. The fast option skips canvas painting. Always pair it with a rendered run.
 
-Record time to first purchase, first mutation, each guardian and the final clear. Compare deaths, unused pearls, shoal catches, vent captures, rescues and shield types. In the release matrix, all 27 seeded builds cleared in 123.4 to 198.8 simulated seconds, with a median of 144.7 seconds. The agent can read exact positions and cooldowns. Treat those times as regression evidence. A human playtest is still needed to judge whether a new player understands the compass, recognizes a stalled Loom and enjoys the difficulty.
+Record time to first purchase, first mutation, each guardian and the final clear. Compare deaths, unused pearls, shoal catches, vent captures, rescues and shield types. In the release matrix, all 27 seeded builds cleared in 152.4 to 220.6 simulated seconds, with a median of 172.5 seconds. First mutation ranged from 14.1 to 19.2 seconds with a median of 16.8. The agent can read exact positions and cooldowns. Treat those times as regression evidence. A human playtest is still needed to judge whether a new player understands the compass, recognizes a stalled Loom and enjoys the difficulty.

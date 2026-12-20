@@ -79,7 +79,7 @@ $("audio").onclick = () => {
 function guide(back) {
   menu(
     "How to play",
-    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
+    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Collect the five stars in order for pearls and bonus genes. Your first trail hatches Nova, a companion who fires alongside you. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
     back,
     [],
     [button("Got it", back, "primary")],
@@ -155,6 +155,8 @@ function journal(back) {
     "Completed dives: " +
       profile.wins +
       (profile.best ? " &nbsp; Fastest: " + time(profile.best) : "") +
+      "<br>Star trails: " + profile.stars + " &nbsp; " +
+      (starRank() ? "Nova rank " + starRank() + (starRank() < 3 ? " · Next rank at " + [1,3,8][starRank()] : " · Max") : "Finish a trail to hatch Nova") +
       "<br>Unique forms discovered: " +
       profile.forms.length +
       " / 27" +
@@ -187,6 +189,17 @@ function journal(back) {
     [],
     choices,
   )
+}
+const siteIcons = []
+function siteIcon(kind) {
+  if (!garden.naturalWidth) return ""
+  if (!siteIcons[kind]) {
+    const tile = document.createElement("canvas")
+    tile.width = tile.height = 96
+    gardenArt(tile.getContext("2d"), kind, 48, 48, 92)
+    siteIcons[kind] = tile.toDataURL()
+  }
+  return '<img alt="" src="' + siteIcons[kind] + '">'
 }
 function reef(index = -1) {
   let nodes = g.nodes
@@ -253,7 +266,7 @@ function reef(index = -1) {
       if (!blocked && nodes.length < 8 && (k < 4 || g.stage > 0 || g.tide > 0))
         list.push(
           button(
-            "<span>" + name + "<small>" + detail + "</small></span><b>" + price + " pearls</b>",
+            '<span class="building">' + siteIcon(k) + '<span>' + name + '<small>' + detail + '</small></span></span><b>' + price + " pearls</b>",
             () => buy(k),
             k === 1 && !production(1).length ? "pick chosen" : "pick",
             g.pearls < price,
@@ -401,14 +414,15 @@ function evolve() {
       " / " +
       cost() +
       " genes. " +
-      (g.genes < cost() ? "Build a filter and a loom to weave genes." : "Your choice lasts the whole dive."),
+      (g.genes < cost() ? (production(1).length ? "Follow shoals and use vents to grow faster." : "Build a filter and a loom to weave genes.")
+        : g.trail ? "Evolving now ends this star trail." : "Your choice lasts the whole dive."),
     resumePlay,
     organs[g.stage].map(([name, desc], i) =>
       button(
         "<span>" + name + "<small>" + desc + "</small></span><b>" + cost() + " genes</b>",
         () => {
           g.genes -= cost()
-          g.vent = g.shoal = null
+          g.trail = g.vent = g.shoal = null
           g.traits.push(g.stage * 3 + i)
           g.hp = hpMax()
           wave(g, 180, "#ffb4cc")
@@ -506,7 +520,7 @@ function finishStage() {
         g.kills +
         " hunts / " +
         g.crafted +
-        " genes<br>" +
+        " genes<br>Star trails: " + (g.trails || 0) + "<br>" +
         g.traits.map((i) => organs.flat()[i][0]).join(" / ") +
         "<br><br>Carry your reef into a higher tide. Choose an inherited trait and face stronger guardians.",
       home,
@@ -516,6 +530,7 @@ function finishStage() {
   }
 }
 function target() {
+  if (!evolved() && g.trail) return trailPoint(g.trail.step)
   if (!evolved() && g.genes >= cost()) return null
   if (!evolved())
     return !production(1).length
@@ -565,7 +580,7 @@ function updateHUD() {
       : g.shoal
         ? "Swim with the shoal for +" + shoalYield() + " genes (" + Math.ceil(g.shoal.time) + "s left)."
         : g.vent
-          ? "Pulse near the turquoise vent to double production."
+          ? "Pulse at the vent for double output and a star trail."
           : g.boost > 0
             ? "Double production for " + Math.ceil(g.boost) + "s."
             : g.stage > 0 && g.pearls >= 12
@@ -608,8 +623,16 @@ function updateHUD() {
   }
   $("pulse").classList.toggle(
     "primary",
-    !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
+    !!(g.vent && g.cd <= 0 && dist(g, g.vent) < (has(4) ? 269 : 190)) || !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
   )
+  if (g.trail) {
+    b = (can ? "Optional stars " : "Follow stars ") + g.trail.step + "/5 · " + Math.ceil(g.trail.time) + "s · " + (starRank() ? "+" + trailYield() + " genes" : "Hatch Nova!")
+  }
+  const growing = f && l
+  const ratio = growing ? g.genes / cost() : g.pearls / (f ? 8 : 6)
+  $("progress").hidden = evolved()
+  $("fill").style.width = min(100, 100 * ratio) + "%"
+  $("fill").classList.toggle("ready", ratio >= 1)
   label("goal", a)
   label("tip", b)
 }

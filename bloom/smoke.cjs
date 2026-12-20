@@ -17,7 +17,7 @@ async function boot(browser, width, height, touch = false) {
     assert.equal(response.status(), 200)
     assert.ok((await response.body()).equals(readFileSync(file)), "Server is serving a different game build")
   }
-  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode()]))
+  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode(), garden.decode()]))
   await page.locator("#begin").waitFor()
   if (process.env.CAPTURE)
     await page.screenshot({ path: join(process.env.CAPTURE, "home-" + width + ".png") })
@@ -61,7 +61,7 @@ async function desktop(browser) {
       .click()
   }
   await page.waitForFunction(() => g.shoal)
-  // Follow the moving school rather than waiting for four passive gene cycles.
+  // Follow the moving school rather than waiting for passive gene production.
   await page.mouse.down()
   try {
     for (let i = 0; i < 100; i++) {
@@ -80,12 +80,31 @@ async function desktop(browser) {
     await page.mouse.up()
   }
   assert.equal(await page.evaluate(() => g.genes - g.crafted), 2, "First shoal gives two bonus genes")
-  await page.waitForFunction(() => g.genes >= 4 && target() === null, null, { timeout: 25000 })
+  assert(await page.evaluate(() => g.genes < cost()), "A single shoal cannot skip the opening")
+  await page.waitForFunction(() => g.vent)
+  await page.mouse.move(683, 384)
+  await page.mouse.down()
+  try {
+    for (let i = 0; i < 150; i++) {
+      const aim = await page.evaluate(() => {
+        if (profile.stars) return null
+        const p = target()
+        return p && { angle: Math.atan2(p.y - g.y, p.x - g.x), pulse: !!g.vent && dist(g, p) < 120 }
+      })
+      if (!aim) break
+      if (aim.pulse) await page.keyboard.press("Space")
+      await page.mouse.move(683 + 210 * Math.cos(aim.angle), 384 + 210 * Math.sin(aim.angle))
+      await page.waitForTimeout(70)
+    }
+  } finally { await page.mouse.up() }
+  assert.equal(await page.evaluate(() => starRank()), 1, "The first star trail hatches Nova")
+  await page.waitForFunction(() => g.genes >= cost() && target() === null, null, { timeout: 40000 })
   await page.keyboard.press("e")
   await page.locator("dialog .pick").filter({ hasText: "Nettle" }).click()
   await page.waitForFunction(() => document.querySelector("#goal").textContent.includes("rings"))
   await page.reload({ timeout: 30000 })
   await page.getByRole("button", { name: "Continue dive" }).click()
+  assert.equal(await page.evaluate(() => starRank()), 1, "Nova survives reload")
   assert.deepEqual(await page.evaluate(() => [g.traits, g.nodes.map((n) => n.kind), g.nodes[1].source]), [
     [0],
     [0, 1],
@@ -99,7 +118,7 @@ async function desktop(browser) {
   await classic.locator("#hud").waitFor()
   await page.click("#classicBack")
   await page.getByRole("button", { name: "Continue dive" }).waitFor()
-  console.log("PASS desktop movement, pause, shoal catch, automatic production, mutation, save and Classic")
+  console.log("PASS desktop movement, pause, shoal catch, star trail, Nova, automatic production, mutation, save and Classic")
 }
 
 async function mobile(browser) {
@@ -139,6 +158,35 @@ async function mobile(browser) {
   console.log("PASS mobile steering, simultaneous Pulse and rotation")
 }
 
+// Use a disposable context for migration and interrupted-trail fixtures.
+async function savedDive(browser) {
+  const page = await boot(browser, 360, 640, true)
+  const resume = async () => {
+    await page.reload()
+    await page.getByRole("button", { name: "Continue dive" }).click()
+  }
+  await page.click("#begin")
+  await page.evaluate(() => {
+    g.nodes = [0, 1].map(kind => ({kind, level: 1, stock: 0, wait: 2, source: kind ? 0 : null}))
+    g.genes = cost()
+    g.ventTime = 16
+    g.trail = { angle: 0, step: 2, time: 14 }
+    save()
+  })
+  await resume()
+  assert.deepEqual(await page.evaluate(() => [g.trail?.step, cost(), !!target()]), [2, 14, true])
+  await page.evaluate(() => { g.trail.step = -1; save() })
+  await resume()
+  assert.equal(await page.evaluate(() => g.trail), null)
+  await page.evaluate(() => { delete g.sunbell; g.genes = 4; save() })
+  await resume()
+  assert.deepEqual(await page.evaluate(() => [g.genes, cost()]), [4, 4])
+  await page.evaluate(() => { localStorage.setItem(storageKey, "{}"); save() })
+  assert.deepEqual(await page.evaluate(() => [canSave, localStorage.getItem(storageKey)]), [false, "{}"])
+  await page.close()
+  console.log("PASS trail resume, malformed trail, legacy prices and stale write protection")
+}
+
 async function main() {
   const browser = await chromium.launch(
     process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
@@ -146,6 +194,7 @@ async function main() {
   try {
     await desktop(browser)
     await mobile(browser)
+    await savedDive(browser)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

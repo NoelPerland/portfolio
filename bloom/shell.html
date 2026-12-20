@@ -3,10 +3,7 @@
 <title>Bloomdrift | The Living Reef</title>
 <meta name="description" content="Swim through three ocean habitats, grow an automated coral colony and evolve a jellyfish to challenge the guardians.">
 <style>
-/* Hallmark · checked: 2026-12-19 · genre: atmospheric (inferred)
- * built: Bloomdrift game interface · shape: app screen · v2.0.0 */
-/* Critique: Keep navigation clear of the swimming area. Group reef decisions in a paused dialog. */
-:root{color-scheme:dark;--paper:#fff6e8;--coral:#ffb09d;--foam:#96f4e3;--ink:#071e2b;--panel:#071e2bf7;--glass:#03192ae6;--veil:#010f1b85;--line:#bceee04a;--sub:#bed7da;--amber:#ffd893;--soft:#a5e5de12;--serif:Georgia,'Times New Roman',serif;--sans:'Segoe UI',system-ui,sans-serif}
+:root{color-scheme:dark;--paper:#fff6e8;--coral:#ffc361;--foam:#72ffe1;--ink:#071e2b;--panel:#08294afc;--glass:#062344ed;--veil:#010f1b85;--line:#bceee04a;--sub:#bed7da;--amber:#ffd893;--soft:#a5e5de12;--serif:Georgia,'Times New Roman',serif;--sans:'Segoe UI',system-ui,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:clip;background:var(--ink);color:var(--paper);font:16px/1.45 var(--sans);overscroll-behavior:none}
 [hidden]{display:none!important}canvas,iframe{position:absolute;inset:0;width:100%;height:100%;border:0;touch-action:none}
 body{user-select:none;-webkit-user-select:none}
@@ -62,13 +59,25 @@ dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:6px 0;z-
 #stats{left:12px;top:max(12px,env(safe-area-inset-top));padding:9px 11px;gap:5px}#top{right:12px;top:max(12px,env(safe-area-inset-top))}#bossbar{width:75%;top:104px}
 }
 @media(max-height:520px){#mark{display:none}#home{left:6%;top:42%}h1{font-size:16vh;margin:4px 0 10px}#home p{font-size:15px}#home .row{margin-top:14px}#home button{font-size:14px;padding:9px 13px}#extra{left:6%;bottom:2%}#stats,#mission{left:8px;padding:5px 10px;font-size:13px;gap:3px;min-width:0}#stats,#top{top:8px}#actions,#mission{bottom:8px}#top,#actions{right:8px}#actions{gap:4px}#actions button{min-height:44px;padding:7px;font-size:13px}#tip{font-size:12px}#bossbar{top:8px;left:55%;width:30%}}
+
+.primary{box-shadow:inset 0 -4px #d78227,inset 0 2px #fff3a6;font-weight:750}
+#home button{border-radius:18px}
+#home p{color:#f4fffe;font-weight:500}
+#mission{min-width:min(300px,42vw)}
+#progress{height:6px;border-radius:4px;background:#ffffff28;margin-top:8px;overflow:hidden}
+#progress div{height:100%;background:#ffcb54;transition:width .18s ease-out;border-radius:inherit}
+#progress div.ready{background:var(--foam)}
+#panel .building{display:flex;align-items:center;gap:8px}
+#panel .building img{width:44px;height:44px;flex-shrink:0}
+@media(max-width:450px){#panel .building{display:block}#panel .building img{width:32px;height:32px;vertical-align:middle;margin-right:6px}}
+@media(prefers-reduced-motion:reduce){#progress div{transition:none}}
 </style></head>
 <body>
 <canvas aria-label="Bloomdrift ocean. Use arrow keys or drag to swim."></canvas>
 <main id="home">
 <svg id="mark" viewBox="0 0 78 54" aria-hidden="true"><path d="M1 29Q39 -25 77 29Q39 43 1 29ZM14 30Q39 -19 64 30M29 33Q39 -24 49 33M13 33q-4 9 5 12m6 -11q0 11 8 16m7-16v19m14-19q0 11 -8 16m19-17q4 9-5 12"/></svg>
 <h1>Bloom<i>drift</i></h1>
-<p>Grow a living reef. Evolve your jellyfish.<br>Wake the guardians of the deep.</p>
+<p>Gather pearls. Grow your reef.<br>Help Pip face three ocean guardians.</p>
 <div class="row"><button id="begin" class="primary">Begin dive</button><button id="guide">How to play</button></div>
 </main>
 <nav class="row" id="extra"><button id="classic">Classic survival</button><button id="log">Field journal</button></nav>
@@ -76,7 +85,7 @@ dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:6px 0;z-
 <div id="stats"><b id="zone"></b><div id="health" role="meter" aria-label="Health" aria-valuemin="0"><div id="hp"></div></div>
 <div id="stock"><span title="Pearls"><span class="sr">Pearls </span><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M6 9Q6 6 10 6"/></svg><b id="pearls"></b></span><span title="Plankton"><span class="sr">Plankton </span><svg viewBox="0 0 20 20"><path d="M3 17Q-1 3 17 2Q18 19 3 17L12 8"/></svg><b id="food"></b></span><span title="Genes"><span class="sr">Genes </span><svg viewBox="0 0 20 20"><path d="M5 2C5 10 15 10 15 18M15 2C15 10 5 10 5 18M6 4H14M6 16H14"/></svg><b id="dna"></b></span></div></div>
 <div id="bossbar" hidden><span id="bossname"></span><div><div id="bh"></div></div></div>
-<div id="mission" role="status"><div id="goal"></div><div id="tip"></div></div>
+<div id="mission" role="status"><div id="goal"></div><div id="tip"></div><div id="progress" aria-hidden="true"><div id="fill"></div></div></div>
 <div id="toast" hidden role="status"></div>
 <div class="row" id="actions"><button id="reef">Reef<kbd>R</kbd></button><button id="evolve">Evolve<kbd>E</kbd></button><button id="pulse">Pulse<kbd>Space</kbd><span id="cool"></span></button></div></section>
 <div class="row" id="top"><button id="audio" aria-label="Enable audio"></button><button id="pause" hidden aria-label="Pause game"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button></div>
@@ -84,6 +93,7 @@ dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:6px 0;z-
 <noscript>Enable JavaScript to play Bloomdrift.</noscript>
 <script>
 'use strict';
+const garden=new Image();garden.src='data:image/webp;base64,GARDEN_DATA';
 const guardians=new Image();guardians.src='data:image/webp;base64,GUARDIANS_DATA';
 const sprite=new Image();sprite.src='data:image/webp;base64,ATLAS_DATA';
 const legacy='CLASSIC_DATA';

@@ -8,9 +8,11 @@ Open `public/bloomdrift.html` in a recent browser. The game, audio, Blender anim
 
 ## First dive
 
-Steer with WASD, arrows or a sustained drag. Stingers find nearby enemies. Follow the gold compass to pearls. Open Reef with R, plant a Filter for six pearls and add a Loom for eight. A Loom pulls two plankton from its linked Filter per gene. In Reef, select a structure to improve production or change a Loom's source. The output estimate highlights bottlenecks before temporary boosts and healing.
+Pip is a Sunbell jellyfish. Steer with WASD, arrows or a sustained drag. Stingers find nearby enemies. Follow the gold compass to pearls. Open Reef with R, plant a Filter for six pearls and add a Loom for eight. A Loom pulls two plankton from its linked Filter per gene. In Reef, select a structure to improve production or change a Loom's source. The output estimate highlights bottlenecks before temporary boosts and healing.
 
-Use Space or Pulse to destroy hostile shots, hit nearby enemies and gain a short shield. Pulse near a turquoise vent for thirteen seconds of double production. E opens mutations. Pick one at each depth. The three choices at each stage combine into 27 forms. Swim with moving shoals to earn genes. From the second habitat, Reef can automatically exchange spare pearls until you can mutate. After mutating, open Evolve to spend genes on rapid fire.
+Use Space or Pulse to destroy hostile shots, hit nearby enemies and gain a short shield. Pulse near a turquoise vent for thirteen seconds of double production. E opens mutations. New dives require 14, 66 and 154 genes for the three mutations. Older dives keep their original prices. The three choices at each stage combine into 27 forms. Swim with moving shoals to earn genes. From the second habitat, Reef can automatically exchange spare pearls until you can mutate. After mutating, open Evolve to spend genes on rapid fire.
+
+Pulse at a vent to light a five-star trail. Swim through the bright rings in order within 15 seconds. Each star gives one pearl. A full trail gives bonus genes and hatches Nova, a companion who fires with Pip. Nova grows stronger at three and eight completed trails across dives. Check Field journal for progress. You can finish a trail while Evolve is ready, or evolve immediately to start the trial.
 
 Break Tidekeeper’s seal by swimming through it. Pulse close to Splitfin when its ring opens. Free the ray with Pulse twice during the escort, then stay in the moving circle between the ray and Pale Crown.
 
@@ -20,9 +22,17 @@ Use Escape or P to pause. The pause screen includes reduced motion. Sound starts
 
 ## Source and build
 
-The game uses Canvas 2D and Web Audio. Run `node bloom/build.cjs` from the directory containing bloom and public. The builder assembles shell.html, world.js, controls.js, ocean.js, two WebP atlases and classic.html. Treat public/bloomdrift.html as generated. No runtime packages or API keys are needed.
+The game uses Canvas 2D and Web Audio. Run `node bloom/build.cjs` from the directory containing bloom and public. The builder assembles shell.html, world.js, controls.js, ocean.js, three WebP atlases and classic.html. Treat public/bloomdrift.html as generated. No runtime packages or API keys are needed.
 
-The two Python generators use Blender 4.5.3 through bpy, Python 3.11, NumPy 1.26.4 and Pillow. Use a fresh destination directory. Run `python bloom/medusa.py frames` and `python bloom/guardians.py frames`. Copy the two resulting WebP files to bloom and rebuild. The Blender scenes use animated shape keys. The guardians are spaced horizontally in one scene. The script renders them in turn by moving the camera. The game draws sprite frames from the Blender renders.
+[Sunbell.blend](blender/Sunbell.blend) contains the animated jellyfish, six reef buildings, coral gardens, pearl and star. The original Medusa scene is archived. From the repository root with Blender 4.5 on PATH and sharp available in node_modules, render to a fresh directory outside the checkout. The generator reconstructs the scene. Export manual edits separately before regenerating.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P bloom/sunbell.py -- ../sunbell-frames
+node bloom/pack.cjs ../sunbell-frames
+node bloom/build.cjs
+```
+
+Copy the generated Sunbell.blend to bloom/blender when updating the source scene. The guardian generator uses bpy, NumPy and Pillow. Run `python bloom/guardians.py frames` separately to rebuild that atlas. No Blender installation is needed to play.
 
 ## Automated playtests
 
