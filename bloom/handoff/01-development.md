@@ -6,7 +6,7 @@ Start from the repository root. Bloomdrift ships at [noelperland.vercel.app/bloo
 
 ## New machine setup
 
-Every new Codex workstation should use the same seven skills and two tools. Cloning the portfolio brings [the project instructions](../../AGENTS.md). Install the tools separately in the user's Codex environment. Keep them out of the game bundle and production dependencies.
+Use the same seven skills and four tools on each Codex workstation. Cloning the portfolio brings [the project instructions](../../AGENTS.md). Install the tools separately in the user's environment. Keep them out of the game bundle and production dependencies.
 
 | GitHub source | What to enable | When to use it |
 | --- | --- | --- |
@@ -14,6 +14,8 @@ Every new Codex workstation should use the same seven skills and two tools. Clon
 | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail/tree/main/skills/ponytail) | `ponytail` | Choose the smallest complete change. Check callers and regression coverage. |
 | [oraios/serena](https://github.com/oraios/serena) | Serena MCP | Activate the absolute checkout path. Find symbols and references before reading larger files. |
 | [ryoppippi/ccusage](https://github.com/ryoppippi/ccusage) | Offline Codex status line | Monitor account-wide estimates. Never treat them as a project budget. |
+| [RTK OSS 1.4.0](https://github.com/rtk-ai/rtk/releases/tag/v1.4.0) | Standalone `rtk` | Summarize repetitive local logs after the command finishes. |
+| [AST-Grep 0.51.4](https://github.com/ast-grep/ast-grep/releases/tag/0.51.4) | Standalone `ast-grep` | Match code by syntax when a text search is ambiguous. |
 | [openai/plugins](https://github.com/openai/plugins/tree/9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4/plugins/game-studio) | `game-studio` and `game-playtest` | Plan major changes and verify the playable build with real inputs. |
 | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/47ad654288b1dfa9056d8109af64e0e337e9e4d9/skills/disciplines/game-feel) | `game-feel` | Tune control response, timing and feedback. |
 | [pbakaus/impeccable](https://github.com/pbakaus/impeccable/tree/46fe6de8d5e75961bf8c950f2b6126ca9044c7a6/.agents/skills/impeccable) | `impeccable` | Review hierarchy, interaction, accessibility and responsive layout. |
@@ -47,7 +49,26 @@ status_line_provider = { server = "ccusage", tool = "ccusage_codex_statusline" }
 
 Restart Codex. Confirm all seven skill names appear enabled. Verify Serena points to the root reported by `git rev-parse --show-toplevel`, then find `forage` and its caller `tick` in [world.js](../world.js). Check the offline status line. If absent, run `ccusage codex statusline --offline` once at session start, using `ccusage.cmd` on Windows. Use native search if Serena is unavailable. Monitoring failures must never block work.
 
-For future projects on this machine, merge the “Codex on every machine” defaults from [AGENTS.md](../../AGENTS.md) into the user's global Codex instructions. Keep this repository's relative setup link local. Load only relevant guides, share one review pass and preserve full diagnostics, reasoning, security, accessibility and test coverage.
+### Install and verify RTK and AST-Grep
+
+1. Use the pinned releases above. Choose the `rtk-oss-` and `app-` archives matching the OS and CPU. Verify each archive against its GitHub SHA-256 digest before extraction. If a platform lacks a matching build, keep using native tools.
+2. Copy only the `rtk` and `ast-grep` executables into a user directory on PATH. Use `$HOME\.local\bin` on Windows with the `.exe` suffix, or `~/.local/bin` on macOS and Linux with execute permission. Avoid the `sg` alias, which can conflict with system commands.
+3. Before running RTK, set `RTK_TELEMETRY_DISABLED=1` in the user environment. In PowerShell run `[Environment]::SetEnvironmentVariable('RTK_TELEMETRY_DISABLED','1','User')`. On macOS or Linux add `export RTK_TELEMETRY_DISABLED=1` to the launch environment. Restart the terminal and Codex so both inherit PATH and the variable. Skip `rtk init` and automatic hooks.
+4. From the repository root, run these checks in PowerShell, Bash or Zsh.
+
+```sh
+rtk --version
+ast-grep --version
+ast-grep run -l js -p 'forage($$$ARGS)' bloom/world.js
+```
+
+The pattern matches the call inside `tick`. Check the surrounding code before editing. Use `rg` for a literal string and Serena when the identity of the referenced symbol matters.
+
+For a noisy run, capture stdout and stderr together in a private local file. Record the original exit status immediately (`$LASTEXITCODE` in PowerShell or `$?` in Bash or Zsh). Run `rtk log <file>` on that file. Check raw failures, warnings and surrounding lines before reporting a result. In scripts, return the original status even if RTK succeeds. Leave short output alone and keep logs out of Git.
+
+Leave Context Mode disabled by default. In a local comparison, its first search missed a second failure and both warnings. Targeted search also returned less text for the handoff documents. Reassess only with representative inputs and a raw-output comparison.
+
+For future projects, merge the “Codex on every machine” section from [AGENTS.md](../../AGENTS.md) into `~/.codex/AGENTS.md` once per user. Preserve existing instructions and omit the repository-relative setup link. These defaults affect developer tools only.
 
 ## Follow one input before editing
 

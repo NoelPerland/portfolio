@@ -6,7 +6,7 @@ A portfolio featuring two standalone AI applications and a separate [browser gam
 
 ## Continue on another device
 
-Use Git and Node.js24:
+Use Git and Node.js 24. For Codex, follow the [workstation setup](bloom/handoff/01-development.md#new-machine-setup) after cloning. The developer tools are optional for running the site.
 
 ```sh
 git clone https://github.com/NoelPerland/portfolio.git

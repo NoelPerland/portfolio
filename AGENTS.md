@@ -4,7 +4,9 @@ Read README.md first. This repository is Noel's portfolio, not the home of every
 
 ## Codex on every machine
 
-On a new machine, follow the [tool setup and verification guide](bloom/handoff/01-development.md#new-machine-setup). Always use Caveman for concise communication and Ponytail for focused changes. Activate this checkout in Serena before code analysis and monitor ccusage offline. Keep full diagnostics, security, accessibility and tests. If a tool is unavailable, use native tools and report any material gap.
+On a new machine, follow the [tool setup and verification guide](bloom/handoff/01-development.md#new-machine-setup). Use Caveman ultra for concise updates and Ponytail ultra for focused changes. Activate the project root in Serena before code analysis and monitor ccusage offline. Preserve model choice, reasoning depth, runtime performance, full diagnostics, security, accessibility and tests. If a tool is unavailable, use native tools and report any material gap.
+
+Use one search tool per question. Prefer `rg` for text, Serena for symbol references and `ast-grep run` for syntax patterns such as multiline calls. Verify matches in source. For noisy builds or tests, save the full log and exit status first. Use `rtk log <file>` to spot repetition, then inspect raw warnings and failures. Keep Git, source reads and command execution unfiltered. Disable RTK telemetry. Leave automatic hooks, model routing and Context Mode off.
 
 Use Game Studio for substantial game planning, Game Feel for mechanics and feedback, and Game Playtest before game delivery. Use Impeccable for frontend work and Hallmark for new pages, redesigns and visual audits. Load relevant guidance on demand. Preserve existing designs unless a redesign is requested. Avoid visible bullets and glowing text.
 
