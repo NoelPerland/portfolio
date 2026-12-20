@@ -52,14 +52,21 @@ try {
       assert.deepEqual(await home.locator('.work h3').allTextContents(), ['Nordlink','ABYSS — Signal Lost','Bloomdrift','Anime Compass','GamePulse','Minute to Action','Reply Desk','GameHub','Calorie Tracker']);
       await home.getByRole('button',{name:'Next project'}).waitFor();
       assert.equal(await home.locator('.work:visible:not([inert])').count(),1);
+      if (width <= 1000) {
+        const picker = home.locator('.project-picker');
+        await picker.selectOption({label:'Bloomdrift'});
+        await home.locator('.work:not([hidden]):not([inert]) h3').filter({hasText:'Bloomdrift'}).waitFor();
+        await picker.selectOption({label:'Nordlink'});
+        await home.locator('.work:visible:not([inert]) h3').filter({hasText:'Nordlink'}).waitFor();
+      }
       const abyss = home.locator('.work').nth(1);
       assert.equal(await abyss.locator('.project-live').getAttribute('href'), 'https://abyss-signal-lost.vercel.app');
       assert.equal(await abyss.locator('.project-links a').last().getAttribute('href'), '/work/abyss-signal-lost');
       assert.equal(await home.locator('.project-discipline').count(), 0);
       const arrows = await home.locator('.carousel-controls').boundingBox();
       const gallery = await home.locator('.works').boundingBox();
-      const dots = await home.locator('.slide-indicators').boundingBox();
-      assert(arrows.y + arrows.height <= gallery.y && dots.y >= gallery.y + gallery.height, 'Arrows above, dots below');
+      const dots = await home.locator(width <= 1000 ? '.project-picker' : '.slide-indicators').boundingBox();
+      assert(arrows.y + arrows.height <= gallery.y && dots.y >= gallery.y + gallery.height, 'Project chooser below gallery');
       assert.equal(await home.locator('.work').nth(4).getByRole('link',{name:'Live site',includeHidden:true}).getAttribute('href'),'https://gamepulse-noel.vercel.app/');
       assert.equal(await home.locator('.work').last().getByRole('link',{name:'Build notes',includeHidden:true}).getAttribute('href'),'/work/calorie-tracker');
       assert.equal(await home.locator('.experience-row').last().locator('span').innerText(),'2022–2026');
@@ -75,9 +82,9 @@ try {
         assert(await tags.evaluateAll(items => items.every(item => {
           const style = getComputedStyle(item);
           return style.listStyleType === 'none' && style.textShadow === 'none'
-            && parseFloat(style.borderRadius) >= item.offsetHeight / 2
+            && style.display === 'inline' && style.backgroundColor === 'rgba(0, 0, 0, 0)'
             && item.getBoundingClientRect().right <= innerWidth && !/[·•]/.test(item.textContent);
-        })), 'Skills wrap as bullet-free pills inside the viewport');
+        })), 'Skills wrap as plain text inside the viewport');
         await home.mouse.move(0, 0);
         assert.equal(await home.locator('.theme-toggle').getAttribute('aria-label'), `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`);
         assert(await home.locator(theme === 'dark' ? '.sun-icon' : '.moon-icon').isVisible(), 'Icon describes the destination theme');

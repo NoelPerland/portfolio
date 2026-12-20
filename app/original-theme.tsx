@@ -69,10 +69,11 @@ export default function OriginalTheme() {
     const next = controls?.querySelector("[data-next]");
     const rotation = work?.querySelector<HTMLButtonElement>("[data-rotation]");
     const indicators = work?.querySelector<HTMLElement>(".slide-indicators");
+    const picker = work?.querySelector<HTMLSelectElement>(".project-picker");
     const dots = [...(indicators?.querySelectorAll("button") ?? [])];
     const projects = [...(gallery?.querySelectorAll<HTMLElement>(".work") ?? [])];
     const status = document.getElementById("project-status");
-    if (!work || !gallery || !controls || !previous || !next || !rotation || !indicators || !status || projects.length < 2) return;
+    if (!work || !gallery || !controls || !previous || !next || !rotation || !indicators || !picker || !status || projects.length < 2) return;
 
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const hover = window.matchMedia("(any-hover: hover)");
@@ -86,6 +87,7 @@ export default function OriginalTheme() {
     let settleSlide: (() => void) | undefined;
     let touch: Touch | undefined;
     projects.slice(1).forEach(project => { project.hidden = true; });
+    picker.selectedIndex = current;
     controls.hidden = false;
     indicators.hidden = false;
 
@@ -96,6 +98,7 @@ export default function OriginalTheme() {
       const incoming = projects[target];
       dots[current]?.removeAttribute("aria-current");
       current = target;
+      picker.selectedIndex = current;
       dots[current]?.setAttribute("aria-current", "true");
       incoming.hidden = false;
 
@@ -160,6 +163,10 @@ export default function OriginalTheme() {
     };
     previous.addEventListener("click", () => step(-1), options);
     next.addEventListener("click", () => step(1), options);
+    picker.addEventListener("change", () => {
+      move(picker.selectedIndex, picker.selectedIndex > current ? 1 : -1, true);
+      schedule();
+    }, options);
     indicators.addEventListener("keydown", event => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       event.preventDefault();
