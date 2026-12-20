@@ -1,0 +1,137 @@
+const assert = require("node:assert/strict")
+const { readFileSync } = require("node:fs")
+const { join } = require("node:path")
+const { pathToFileURL } = require("node:url")
+const { chromium } = require("playwright-core")
+
+const file = join(__dirname, "../public/bloomdrift.html")
+const url = process.argv[2] || pathToFileURL(file).href
+const errors = []
+
+async function boot(browser, width, height, touch = false) {
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+  page.on("pageerror", (e) => errors.push(e.message))
+  page.setDefaultTimeout(6000)
+  const response = await page.goto(url, { timeout: 30000 })
+  if (url.startsWith("http")) {
+    assert.equal(response.status(), 200)
+    assert.ok((await response.body()).equals(readFileSync(file)), "Server is serving a different game build")
+  }
+  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode()]))
+  await page.locator("#begin").waitFor()
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: join(process.env.CAPTURE, "home-" + width + ".png") })
+  return page
+}
+
+// Read the nearest pearl for steering. All progress comes from player inputs.
+async function gather(page, needed) {
+  await page.mouse.move(683, 384)
+  await page.mouse.down()
+  try {
+    for (let i = 0; i < 80; i++) {
+      const aim = await page.evaluate(() => {
+        const p = target()
+        return { count: g.pearls, angle: p && Math.atan2(p.y - g.y, p.x - g.x) }
+      })
+      if (aim.count >= needed) return
+      await page.mouse.move(683 + 220 * Math.cos(aim.angle), 384 + 220 * Math.sin(aim.angle))
+      await page.waitForTimeout(140)
+    }
+    assert.fail("Could not collect " + needed + " pearls")
+  } finally {
+    await page.mouse.up()
+  }
+}
+
+async function desktop(browser) {
+  const page = await boot(browser, 1366, 768)
+  await page.click("#begin")
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "Resume", exact: true }).click()
+  for (const [amount, name] of [
+    [6, "Filter"],
+    [8, "Loom"],
+  ]) {
+    await gather(page, amount)
+    await page.keyboard.press("r")
+    await page
+      .locator("dialog .pick")
+      .filter({ hasText: new RegExp("^" + name) })
+      .click()
+  }
+  await page.waitForFunction(() => g.genes >= 4, null, { timeout: 35000 })
+  await page.keyboard.press("e")
+  await page.locator("dialog .pick").filter({ hasText: "Nettle" }).click()
+  await page.waitForFunction(() => document.querySelector("#goal").textContent.includes("rings"))
+  await page.reload({ timeout: 30000 })
+  await page.getByRole("button", { name: "Continue dive" }).click()
+  assert.deepEqual(await page.evaluate(() => [g.traits, g.nodes.map((n) => n.kind), g.nodes[1].source]), [
+    [0],
+    [0, 1],
+    0,
+  ])
+  await page.click("#pause")
+  await page.getByRole("button", { name: "Main menu" }).click()
+  await page.click("#classic")
+  const classic = page.frameLocator("iframe")
+  await classic.locator("#play").click()
+  await classic.locator("#hud").waitFor()
+  await page.click("#classicBack")
+  await page.getByRole("button", { name: "Continue dive" }).waitFor()
+  console.log("PASS desktop movement, pause, automatic production, mutation, save and Classic")
+}
+
+async function mobile(browser) {
+  const page = await boot(browser, 390, 844, true)
+  await page.tap("#begin")
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, ...touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints })
+  const steer = { id: 1, x: 320, y: 380 }
+  await touch("touchStart", steer)
+  await page.waitForFunction(() => g.x > 825)
+  const pulse = await page.locator("#pulse").boundingBox()
+  await touch("touchStart", steer, { id: 2, x: pulse.x + 20, y: pulse.y + 20 })
+  await page.waitForFunction(() => g.cd > 0 && drag !== null)
+  await touch("touchEnd")
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const fits = await page.locator("#hud button,#stats,#mission").evaluateAll((els) =>
+      els.every((el) => {
+        const b = el.getBoundingClientRect()
+        return (
+          b.width > 0 &&
+          b.height > 0 &&
+          b.left >= 0 &&
+          b.top >= 0 &&
+          b.right <= innerWidth + 1 &&
+          b.bottom <= innerHeight + 1
+        )
+      }),
+    )
+    assert.ok(fits, "HUD overflows at " + width)
+    if (process.env.CAPTURE)
+      await page.screenshot({ path: join(process.env.CAPTURE, "swim-" + width + ".png") })
+  }
+  console.log("PASS mobile steering, simultaneous Pulse and rotation")
+}
+
+async function main() {
+  const browser = await chromium.launch(
+    process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
+  )
+  try {
+    await desktop(browser)
+    await mobile(browser)
+    assert.deepEqual(errors, [])
+  } finally {
+    await browser.close()
+  }
+}
+main().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

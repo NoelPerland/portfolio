@@ -1,0 +1,35 @@
+# 2. Styling
+
+[Development](01-development.md) / [Gameplay loop](03-gameplay-loop.md)
+
+The player should recognize their bell, the nearest threat and the next objective at a glance. Review a crowded guardian fight before approving a title-screen change. Strong contrast on a still menu says little about a moving projectile against coral.
+
+## Visual hierarchy
+
+| Layer | Responsibility | Review criterion |
+| --- | --- | --- |
+| Water and reef | Establish depth through overlapping silhouettes, light shafts and parallax. | Distant fish never resemble hostile shots. |
+| Creatures | Keep the pink bell and trailing arms recognizable at gameplay scale. | The bell remains visible through the shield. |
+| Actions | Use gold for pearls and direction, turquoise for vents and coral for danger. | Shape, movement and text also convey meaning. |
+| Interface | Reserve the center for swimming. Put decisions in paused dialogs. | Controls stay reachable without obscuring the current target. |
+
+Use [shell.html](../shell.html) for text, semantic buttons, dialogs, focus indicators, safe areas and color tokens. Use [ocean.js](../ocean.js) for world geometry, sprites, camera and effects. Keep the serif wordmark, warm ivory type and dark instrument panels. Avoid visible bullets, glowing text and decorative effects behind instructions. The portfolio's plum theme belongs outside the game.
+
+## Animation pipeline
+
+| Editable scene | Generator | Runtime layout |
+| --- | --- | --- |
+| [Medusa.blend](../blender/Medusa.blend) | [medusa.py](../medusa.py) | 32 frames in eight columns and four rows. Each frame is 384 × 512. |
+| [Guardians.blend](../blender/Guardians.blend) | [guardians.py](../guardians.py) | One row per guardian, 12 frames per row at 320 × 320. |
+
+The generators construct new scenes. They do not read edits from the saved Blender files. Render into a fresh directory. If you sculpt or keyframe by hand, preserve that scene and export its changed frames explicitly before replacing the atlas. If you change a generator, retain the matching scene and atlas in the same commit. See [render instructions](../README.md#source-and-build).
+
+The jellyfish anchor sits near the bell. Keep that anchor stable across all frames. Trailing arms are visual. Never expand contact damage to the rectangular sprite bounds. Inspect the first and last frames together for a jump in silhouette, clipping or a shift in the center of mass.
+
+## Acceptance pass
+
+Inspect the title, a populated Reef dialog, a shielded guardian and an evolution choice. Check 1366 × 768 and 1920 × 1080, then 390 × 844 and 360 × 640. Rotate with a dialog open. Confirm that the background is repainted and every action can be reached by scrolling or keyboard.
+
+Hold a steering pointer while tapping Pulse with a second finger. Verify that steering continues and only one cooldown starts. Check Escape, focus recovery, muted audio and reduced motion. A shake must never move a hitbox. Keep screen-reader resource names even when the visible HUD uses icons.
+
+For performance regressions, inspect `setSea()` first. Static coral belongs in the cached layer. Rebuild that layer on a resize or biome change. Profile the busiest fight on the target hardware before increasing pixel density or particle counts. Headless emulation cannot establish physical-device frame rate or touch comfort.

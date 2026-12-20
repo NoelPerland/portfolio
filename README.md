@@ -21,7 +21,7 @@ The homepage works without secrets. For the legacy AI routes, copy `.env.example
 
 | Project | Live app | Source |
 | --- | --- | --- |
-| Bloomdrift | [Play](https://noelperland.vercel.app/bloomdrift.html) | [Game source](public/bloomdrift.html) |
+| Bloomdrift | [Play](https://noelperland.vercel.app/bloomdrift.html) | [Source and AI handoff](bloom/README.md) |
 | Nordlink | [Network dashboard](https://noelperland.vercel.app/nordlink) | [Nordlink source](https://github.com/NoelPerland/nordlink) |
 | Anime Compass | [Open app](https://anime-compass-nov15-lenovo.noel-perland.chatgpt.site/) | Sites publication |
 | Reply Desk | [Open app](https://support-desk-ai-gules.vercel.app/) | [support-desk-ai](https://github.com/NoelPerland/support-desk-ai) |
