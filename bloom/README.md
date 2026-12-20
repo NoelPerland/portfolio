@@ -10,25 +10,29 @@ Open `public/bloomdrift.html` in a recent browser. The game, audio, Blender anim
 
 Pip is a Sunbell jellyfish. Steer with WASD, arrows or a sustained drag. Stingers find nearby enemies. Follow the gold compass to pearls. Open Reef with R, plant a Filter for six pearls and add a Loom for eight. A Loom pulls two plankton from its linked Filter per gene. In Reef, select a structure to improve production or change a Loom's source. The output estimate highlights bottlenecks before temporary boosts and healing.
 
-Use Space or Pulse to destroy hostile shots, hit nearby enemies and gain a short shield. Pulse near a turquoise vent for thirteen seconds of double production. E opens mutations. New dives require 14, 66 and 154 genes for the three mutations. Older dives keep their original prices. The three choices at each stage combine into 27 forms. Swim with moving shoals to earn genes. From the second habitat, Reef can automatically exchange spare pearls until you can mutate. After mutating, open Evolve to spend genes on rapid fire.
+Use Space or Pulse to destroy hostile shots, hit nearby enemies and gain a short shield. Pulse near a turquoise vent for thirteen seconds of double production. E opens mutations. New dives require 14, 66, 154, 195, 235 and 285 genes. Older dives keep their original prices through Pale Crown. Pick one of three mutations at each stop for 729 possible full forms. Swim with moving shoals to earn genes. From the second habitat, Reef can automatically exchange spare pearls until you can mutate. After mutating, open Evolve to spend genes on rapid fire.
 
 Pulse at a vent to light a five-star trail. Swim through the bright rings in order within 15 seconds. Each star gives one pearl. A full trail gives bonus genes and hatches Nova, a companion who fires with Pip. Nova grows stronger at three and eight completed trails across dives. Check Field journal for progress. You can finish a trail while Evolve is ready, or evolve immediately to start the trial.
 
 Break Tidekeeper’s seal by swimming through it. Pulse close to Splitfin when its ring opens. Free the ray with Pulse twice during the escort, then stay in the moving circle between the ray and Pale Crown.
 
-Spire defends the network. Nursery spends spare plankton on healing. Skimmer fetches pearls. Tideforge converts genes into missiles after evolution. Trigger the missiles with Pulse when an enemy is within range. Survive all three depths to unlock inherited traits and take your reef into Higher Tide.
+Spire defends the network. Nursery spends spare plankton on healing. Skimmer fetches pearls. Tideforge converts genes into missiles after evolution. Trigger the missiles with Pulse when an enemy is within range. Carry embers across Ember shoals and Pulse at Sandclaw’s clamps. Charge drifting prisms on Aurora shelf and chase the two sparks. Cross moving gates in Solar caldera, then carry the sun back to the Solar Regent and Pulse. Close-range Pulse removes an extra 3% of guardian health in these habitats, doubled with Molten armor.
+
+Spend opals in the Tide Vault from home, pause or a checkpoint. Guardians, star trails and eight one-time milestones pay for six permanent upgrades. Reassign them for free. Survive all six depths to unlock inherited traits and take your reef into Higher Tide.
 
 Use Escape or P to pause. The pause screen includes reduced motion. Sound starts muted. The Field journal tracks unlocks and offers a fresh dive. Classic survival uses the original save key. The campaign stores milestones, mutations, inventory, structures and boss progress separately. Reloading refreshes ordinary enemies, loose pearls and projectiles. Another tab changing the save disables writes from a stale session.
 
 ## Source and build
 
-The game uses Canvas 2D and Web Audio. Run `node bloom/build.cjs` from the directory containing bloom and public. The builder assembles shell.html, world.js, controls.js, ocean.js, three WebP atlases and classic.html. Treat public/bloomdrift.html as generated. No runtime packages or API keys are needed.
+The game uses Canvas 2D and Web Audio. Run `node bloom/build.cjs` from the directory containing bloom and public. The builder assembles shell.html, vault.js, horizons.js, world.js, controls.js, ocean.js, four WebP atlases and classic.html. Treat public/bloomdrift.html as generated. No runtime packages or API keys are needed.
 
 [Sunbell.blend](blender/Sunbell.blend) contains the animated jellyfish, six reef buildings, coral gardens, pearl and star. The original Medusa scene is archived. From the repository root with Blender 4.5 on PATH and sharp available in node_modules, render to a fresh directory outside the checkout. The generator reconstructs the scene. Export manual edits separately before regenerating.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P bloom/sunbell.py -- ../sunbell-frames
 node bloom/pack.cjs ../sunbell-frames
+blender -b --factory-startup --python-exit-code 1 -P bloom/horizons.py -- ../horizon-frames
+node bloom/pack-horizons.cjs ../horizon-frames
 node bloom/build.cjs
 ```
 
@@ -36,14 +40,14 @@ Copy the generated Sunbell.blend to bloom/blender when updating the source scene
 
 ## Automated playtests
 
-Run `npm run test:bloom` for the local smoke test. To verify the deployed copy, run `npm run test:bloom -- https://noelperland.vercel.app/bloomdrift.html` from the matching revision. See the [seeded campaign baseline](tests/campaign.csv) for the 27 mutation combinations.
+Run `npm run test:bloom` for the local smoke test. To verify the deployed copy, run `npm run test:bloom -- https://noelperland.vercel.app/bloomdrift.html` from the matching revision. See the [seeded campaign baseline](tests/campaign.csv) for 27 sampled mutation combinations.
 
-Install Chrome and playwright-core. In the portfolio checkout use Node 24 and `npm ci`. In the standalone source archive use `npm install --no-save playwright-core`. Run `node bloom/playtest.cjs 000grow` to play one seeded campaign in headless Chrome. The three digits choose mutations in order, from 0 to 2. Add grow for automatic structure upgrades, fast to skip expensive canvas painting, spend to exercise auto-trade and rapid fire, and repeat to test the first higher tide. The player reads simulation state and dispatches input with a simulated frame clock. The harness asserts objectives, chosen mutations, victory, zero page errors and reef inheritance.
+Install Chrome and playwright-core. In the portfolio checkout use Node 24 and `npm ci`. In the standalone source archive use `npm install --no-save playwright-core`. Run `node bloom/playtest.cjs 000grow` to play one seeded campaign in headless Chrome. Use six digits to choose mutations in order from 0 to 2. Three digits repeat for the last three habitats. Add grow for automatic structure upgrades, fast to skip expensive canvas painting, spend to exercise auto-trade and rapid fire, repeat to test the first higher tide, or cycle for all three currents. The player reads simulation state and dispatches input with a simulated frame clock. The harness asserts objectives, chosen mutations, victory, zero page errors and reef inheritance.
 
 For the 27-build matrix, run this PowerShell command from the source root.
 
 ```powershell
-$cases = 0..26 | ForEach-Object { ([string][Math]::Floor($_/9)) + [Math]::Floor(($_%9)/3) + ($_%3) + 'growfast' }
+$cases = 0..26 | ForEach-Object { $a = [math]::Floor($_/9); $b = [math]::Floor(($_%9)/3); $c = $_%3; "$a$b$c$c$a${b}growfast" }
 node bloom/playtest.cjs @cases
 ```
 

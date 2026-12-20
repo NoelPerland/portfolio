@@ -16,7 +16,7 @@ function menu(title, desc, close, choices = [], buttons = []) {
   dismiss = close
   if (!panel.open) focusBefore = document.activeElement
   panel.innerHTML = '<h2 id="heading" tabindex="-1">' + title + "</h2><p>" + desc + "</p>"
-  panel.classList.toggle("reef", title === "Living reef")
+  panel.classList.toggle("reef", ["Living reef","Tide Vault","Milestones","Field journal"].includes(title))
   panel.append(...choices)
   const row = document.createElement("div")
   row.className = "row"
@@ -25,7 +25,8 @@ function menu(title, desc, close, choices = [], buttons = []) {
   if (!panel.open) panel.showModal()
   panel.scrollTop = 0
   const first = panel.querySelector("button:not(:disabled)")
-  if (first) first.focus({ preventScroll: true })
+  if (title === "Tide Vault") buttons[0].focus({preventScroll:true})
+  else if (first) first.focus({ preventScroll: true })
 }
 function shut() {
   panel.close()
@@ -48,6 +49,9 @@ function home() {
   display(false)
   setSea(0)
   $("begin").textContent = saved ? "Continue dive" : "Begin dive"
+  $("vault").textContent = "Tide Vault" + (balance() ? " · " + balance() : "")
+  $("journey").innerHTML = routeStrip(saved?.stage ?? (profile.fullBest ? 6 : 0))
+  $("destination").textContent = saved ? (saved.stage+1) + " / 6 · " + zones[saved.stage][0] : profile.fullBest ? "Six seas cleared · Higher Tide unlocked" : "Six habitats · Six guardians"
   $("toast").hidden = true
 }
 function resumePlay() {
@@ -79,7 +83,7 @@ $("audio").onclick = () => {
 function guide(back) {
   menu(
     "How to play",
-    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Collect the five stars in order for pearls and bonus genes. Your first trail hatches Nova, a companion who fires alongside you. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat three guardians to complete a dive.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
+    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Collect the five stars in order for pearls and bonus genes. Your first trail hatches Nova, a companion who fires alongside you. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat six guardians. Spend opals in the Tide Vault for permanent upgrades. You can refund them anytime.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
     back,
     [],
     [button("Got it", back, "primary")],
@@ -92,7 +96,7 @@ function pause() {
     "Dive paused",
     zones[g.stage][0] +
       " / " +
-      time(g.total) +
+      time(g.total) + (g.tide ? "<br>" + currents[current()] : "") +
       "<br>" +
       (canSave ? "Progress saved on this device." : "Storage unavailable. Keep this page open."),
     resumePlay,
@@ -104,6 +108,7 @@ function pause() {
         soft = !soft
         pause()
       }),
+      vaultButton(pause),
       button("Field journal", () => journal(pause)),
       button("Main menu", home),
     ],
@@ -124,7 +129,7 @@ function hatch(tide, back) {
     "Choose a lineage",
     "The reef remembers your last dive. Inherit one adaptation for " +
       (tide
-        ? "tide " + tide + ". Your " + profile.blueprint.length + " reef structures carry over"
+        ? "tide " + tide + ". Your " + profile.blueprint.length + " reef structures carry over.<br><br>" + currents[current(tide)].slice(0,-1)
         : "a new expedition") +
       ".",
     back,
@@ -146,7 +151,7 @@ function journal(back) {
         button("New dive", () => hatch(0, () => journal(back)), "primary"),
       ],
     )
-  const choices = [button("Back", back, "primary")]
+  const choices = [button("Back", back, "primary"), vaultButton(() => journal(back))]
   if (!active && saved) choices.push(button("New dive", reset))
   if (!active && !saved && profile.wins)
     choices.push(button("Higher tide", () => hatch(profile.highest || 1, () => journal(back))))
@@ -154,12 +159,12 @@ function journal(back) {
     "Field journal",
     "Completed dives: " +
       profile.wins +
-      (profile.best ? " &nbsp; Fastest: " + time(profile.best) : "") +
+      (profile.fullBest ? " &nbsp; Six-sea best: " + time(profile.fullBest) : "") +
       "<br>Star trails: " + profile.stars + " &nbsp; " +
       (starRank() ? "Nova rank " + starRank() + (starRank() < 3 ? " · Next rank at " + [1,3,8][starRank()] : " · Max") : "Finish a trail to hatch Nova") +
-      "<br>Unique forms discovered: " +
+      "<br>First three mutations: " +
       profile.forms.length +
-      " / 27" +
+      " / 27<br>Six-part forms: " + profile.voyages.length + " / 729" +
       (profile.highest
         ? "<br>Highest unlocked tide: " +
           profile.highest +
@@ -214,6 +219,7 @@ function reef(index = -1) {
     let link = nodes.findIndex((n, i) => n.kind === 0 && !nodes.some((v) => v.source === i))
     if (link < 0) link = nodes.findIndex((n) => !n.kind)
     nodes.push({ kind, wait: 0.35, level: 1, stock: 0, source: kind === 1 ? link : null })
+    reefFeats()
     wave(spawnAt(nodes.length - 1), 90, "#9bffe3")
     tone(330, 0.55, 0.18, 660)
     save()
@@ -231,7 +237,7 @@ function reef(index = -1) {
     const lines = filters.map((f) => {
       const links = nodes.filter((n) => n.source === nodes.indexOf(f))
       if (!links.length) return "Filter " + (nodes.indexOf(f) + 1) + " needs a Loom."
-      const rate = g.lineage === 1 ? 1.2 : 1,
+      const rate = reefSpeed(),
         supply = (rate * f.level) / 4.3,
         demand = rate * links.reduce((a, l) => a + l.level / 3.5, 0)
       const limit =
@@ -279,8 +285,8 @@ function reef(index = -1) {
     const n = nodes[index],
       price = n.level * 10
     const note = [
-      n.stock + " of 8 plankton stored. One growth every " + (2.15 / n.level).toFixed(1) + "s.",
-      "One gene every " + (3.5 / n.level).toFixed(1) + "s when supplied. Select a source below.",
+      n.stock + " of 8 plankton stored. One growth every " + (2.15 / n.level / reefSpeed()).toFixed(1) + "s.",
+      "One gene every " + (3.5 / n.level / reefSpeed()).toFixed(1) + "s when supplied. Select a source below.",
       17 * n.level + " damage per sting.",
       5 * n.level + " health every five seconds. Reserves food for evolution above 65% health.",
       n.stock + " of " + (n.level + 2) + " missiles loaded. 60 damage each, one gene per missile.",
@@ -311,6 +317,7 @@ function reef(index = -1) {
           () => {
             g.pearls -= price
             n.level++
+            reefFeats()
             n.wait = 0.1
             tone(655)
             save()
@@ -468,41 +475,21 @@ function defeat() {
 }
 function finishStage() {
   const id = g.stage
-  if (!profile.seen.includes(id)) profile.seen.push(id)
+  const earned = rewardGuardian()
   tone(262, 1, 0.2, 523)
   tone(392, 1.4, 0.15, 784)
   g.boss = null
-  if (id < 2) {
+  if (id === 2) {
+    const trio = g.traits.slice(0,3).join("")
+    if (!profile.forms.includes(trio)) profile.forms.push(trio)
+    g.sunbell = true
+  }
+  if (id < zones.length - 1) {
     g.pearls += 14
     g.stage++
     startStage()
-    menu(
-      zones[id][1] + " falls",
-      "You earned 14 pearls. Your reef travels with you." +
-        (g.stage === 1 ? " Tideforge and Skimmer unlocked in Reef." : "") +
-        "<br><br><strong>" +
-        zones[g.stage][0] +
-        "</strong><br>" +
-        zones[g.stage][2] +
-        ". Collect " +
-        cost() +
-        " genes and evolve first.",
-      null,
-      [],
-      [
-        button(
-          "Descend",
-          () => {
-            setSea(g.stage)
-            resumePlay()
-          },
-          "primary",
-        ),
-        button("Main menu", home),
-      ],
-    )
+    arrival(id,earned)
   } else {
-    if (!profile.forms.includes(g.traits.join(""))) profile.forms.push(g.traits.join(""))
     if (g.tide + 1 >= profile.highest) {
       profile.highest = g.tide + 1
       profile.blueprint = g.nodes.map((n) => ({ ...n, stock: 0, wait: 0.35 }))
@@ -514,7 +501,7 @@ function finishStage() {
     save()
     menu(
       "The reef awakens",
-      "Three guardians have fallen. Young medusae return to the currents you opened.<br><br><strong>" +
+      routeStrip(6) + "Six guardians defeated. +" + earned + " opals. Your reef can travel into Higher Tide.<br><br><strong>" +
         time(g.total) +
         "</strong> at sea / " +
         g.kills +
@@ -522,10 +509,10 @@ function finishStage() {
         g.crafted +
         " genes<br>Star trails: " + (g.trails || 0) + "<br>" +
         g.traits.map((i) => organs.flat()[i][0]).join(" / ") +
-        "<br><br>Carry your reef into a higher tide. Choose an inherited trait and face stronger guardians.",
+        "<br><br>Six-part forms discovered: " + profile.voyages.length + " / 729",
       home,
       [],
-      [button("Higher tide", () => hatch(profile.highest, home), "primary"), button("Main menu", home)],
+      [button("Higher tide", () => hatch(profile.highest, home), "primary"), vaultButton(home), button("Main menu", home)],
     )
   }
 }
@@ -536,6 +523,7 @@ function target() {
     return !production(1).length
       ? loot.reduce((a, p) => (!a || dist(g, p) < dist(g, a) ? p : a), null)
       : g.shoal || g.vent
+  if (g.stage >= 3) return horizonGoal()
   if (g.boss) return g.boss.ward || g.boss
   if (g.stage === 0) return g.targets[g.trial]
   if (g.stage === 1) return g.targets.filter((p) => p.hp > 0).sort((a, b) => dist(g, a) - dist(g, b))[0]
@@ -549,14 +537,14 @@ function updateHUD() {
     f = production(0).length,
     l = production(1).length,
     can = !evolved() && g.genes >= cost()
-  label("zone", z[0] + (g.tide ? " +" + g.tide : ""))
+  label("zone", (g.stage + 1) + "/6  " + z[0] + (g.tide ? " +" + g.tide : ""))
   label("pearls", g.pearls)
   label("food", food())
   label("dna", g.genes)
   $("hp").style.width = (g.hp / hpMax()) * 100 + "%"
   $("health").setAttribute("aria-valuenow", Math.ceil(g.hp))
   $("health").setAttribute("aria-valuemax", hpMax())
-  $("cool").style.width = (1 - g.cd / (has(1) ? 1.9 : 3.1)) * 100 + "%"
+  $("cool").style.width = max(0,1 - g.cd / pulseDelay()) * 100 + "%"
   $("bossbar").hidden = !g.boss
   if (g.boss) {
     $("bh").style.width = max(0, (g.boss.hp / g.boss.max) * 100) + "%"
@@ -586,6 +574,8 @@ function updateHUD() {
             : g.stage > 0 && g.pearls >= 12
               ? "Open Reef to upgrade or trade pearls for genes."
               : "Open Reef to upgrade your filters and looms."
+  } else if (g.stage >= 3 && (!g.boss || g.boss.ward)) {
+    ;[a,b] = horizonHints()
   } else if (g.boss?.ward) {
     const w = g.boss.ward
     if (w.kind === "counter") {
@@ -605,7 +595,7 @@ function updateHUD() {
         ? "Rapid fire: " + Math.ceil(g.surge) + "s"
         : g.genes >= 12
           ? "Open Evolve for rapid fire. Dodge the charge."
-          : "Stay close to fire. Pulse clears enemy shots."
+          : g.stage >= 3 ? "Pulse up close for " + (has(11) ? 6 : 3) + "% bonus damage." : "Stay close to fire. Pulse clears enemy shots."
   } else {
     a =
       z[2] +
@@ -623,7 +613,7 @@ function updateHUD() {
   }
   $("pulse").classList.toggle(
     "primary",
-    !!(g.vent && g.cd <= 0 && dist(g, g.vent) < (has(4) ? 269 : 190)) || !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
+    horizonCanPulse() || !!(g.vent && g.cd <= 0 && dist(g, g.vent) < (has(4) ? 269 : 190)) || !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
   )
   if (g.trail) {
     b = (can ? "Optional stars " : "Follow stars ") + g.trail.step + "/5 · " + Math.ceil(g.trail.time) + "s · " + (starRank() ? "+" + trailYield() + " genes" : "Hatch Nova!")
@@ -650,6 +640,7 @@ $("begin").onclick = () => {
   else hatch(0, home)
 }
 $("guide").onclick = () => guide(home)
+$("vault").onclick = () => vault(home)
 $("log").onclick = () => journal(home)
 $("pause").onclick = pause
 $("reef").onclick = () => reef()

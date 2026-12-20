@@ -90,11 +90,11 @@ npm run build
 npm run test:browser
 ```
 
-[build.cjs](../build.cjs) joins world, controls and ocean in that order. They share one script scope. The shell embeds the Sunbell, garden and guardian WebP atlases and Classic HTML. Rebuild after changing any input. Commit the inputs and [generated file](../../public/bloomdrift.html) together. In a clean checkout, rebuilding followed by `git diff --exit-code -- public/bloomdrift.html` must produce no difference. A successful Next.js build alone can ship stale game code.
+[build.cjs](../build.cjs) joins vault, horizons, world, controls and ocean in that order. They share one script scope. The shell embeds the Sunbell, garden, guardian and Horizons WebP atlases and Classic HTML. Rebuild after changing any input. Commit the inputs and [generated file](../../public/bloomdrift.html) together. In a clean checkout, rebuilding followed by `git diff --exit-code -- public/bloomdrift.html` must produce no difference. A successful Next.js build alone can ship stale game code.
 
 ## Protect existing dives
 
-New dives set `sunbell` to true. A missing flag retains legacy thresholds and disables star trails on that dive. Save a trail as its angle, step and remaining time. Validate it on resume and discard invalid trails without discarding the dive. Nova ranks use the browser-local profile.stars counter.
+New dives set `sunbell` to true. A missing flag retains legacy thresholds and disables star trails until Pale Crown falls. loadVault credits three opals per previously cleared habitat when importing pre-vault profiles. Keep the 27 opening combinations separate from six-part voyages. Validate relay and ward state with validHorizon. Save a trail as its angle, step and remaining time. Validate it on resume and discard invalid trails without discarding the dive. Nova ranks use the browser-local profile.stars counter.
 
 The campaign key is `bloom:reef:1`. Classic uses `bloomdrift1` inside a same-origin frame. Keep the two save formats independent. Persistent state includes the profile, current dive, choices, reef and boss. Ordinary foes, projectiles and loose pearls are transient. Test a reload during a trial and a shield phase.
 

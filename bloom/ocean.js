@@ -11,6 +11,9 @@ const palettes = [
   ["#affff0", "#12cddd", "#0980b7", "#104180", "#082f6e", "#4bfadd", "#ff8074"],
   ["#ffc78d", "#c65dcc", "#6334ae", "#231965", "#100d23", "#c989da", "#ff845c"],
   ["#79fded", "#1376be", "#153a94", "#091950", "#060f23", "#3890c7", "#9797ff"],
+  ["#ffdd8b", "#ec7042", "#ac3359", "#481f50", "#3e1746", "#ffba43", "#f45436"],
+  ["#abffdc", "#18b8b2", "#2644a4", "#132556", "#152b6e", "#8effd9", "#c5a5ff"],
+  ["#fff095", "#f59735", "#ae3257", "#482269", "#261650", "#f89851", "#ed6688"],
 ]
 const gradient = (grad, ...colors) => {
   colors.forEach((v, i) => grad.addColorStop(i / (colors.length - 1), v))
@@ -151,6 +154,42 @@ function setSea(id) {
       u = w
     }
   }
+  // Paint landmarks once per habitat or resize, outside the animation loop.
+  if (id === 3) {
+    for (let i = 0; i < 16; i++) {
+      const u = W * i / 15, v = H * (0.32 + f() * 0.39), w = W / 19
+      path([[u-w,H],[u-w,v],[u,v-w/3],[u+w,v],[u+w,H]],"#58204564",0,b)
+      path([[u-w,v],[u,v+w/3],[u,H],[u-w,H]],"#43154563",0,b)
+      path([[u-w,v],[u,v+w/3],[u+w,v],[u,v-w/3]],"#ffa0597a",0,b)
+      path([[u,v+w/3],[u,v+56],[u-w/3,v+77],[u-w/3,H]],"#ff924866",3,b)
+      haze(u,v,95,"#ff934636",b)
+    }
+  } else if (id === 4) {
+    for (let j = 0; j < 3; j++) {
+      const light = gradient(b.createLinearGradient(0,0,0,H*0.49),"#94fbe800","#80faff33","#ba8cff00")
+      for (let u = -50; u < W; u += 3) {
+        const v = H * (0.24 + j*0.09 + 0.1*sin(6*u/W+j*2) + 0.03*sin(14*u/W))
+        path([[u+48,0],[u,v]],light,2+2*f(),b)
+        path([[u,v],[u+2,v]],j===1?"#9effed47":"#a8bfff45",3,b)
+      }
+    }
+  } else if (id === 5) {
+    const y = H*0.29, radius = min(W,H)*0.145
+    haze(x,y,radius*2.7,"#ffed97aa",b)
+    oval(x,y,radius,radius,"#933064a8",0,b)
+    for (const scale of [1,1.12,1.55]) {
+      b.beginPath()
+      b.arc(x,y,radius*scale,0,tau)
+      b.lineWidth = scale === 1 ? 5 : 1.5
+      b.strokeStyle = "#ffeda688"
+      b.stroke()
+    }
+    for (let i = 0; i < 32; i++) {
+      const a = i*tau/32
+      const ray = (angle,n) => [x+cos(angle)*radius*n,y+sin(angle)*radius*n]
+      path([ray(a-.042,1.15),ray(a,i%4?1.39:1.88),ray(a+.042,1.15)],"#ffe69188",0,b)
+    }
+  }
   // Distant stone vaults in the rift, black smokers below the light line.
   if (id === 1) {
     for (let i = 0; i < 5; i++) {
@@ -236,7 +275,7 @@ function setSea(id) {
       b.save()
       b.translate(u * W, y)
       b.rotate((0.5 - u) * 0.65 + f() * 0.34 - 0.17)
-      gardenArt(b, 6 + [0, 1, 3, 2, id][(i + 2 * id + j) % 5], 0, 0, size)
+      gardenArt(b, 6 + [0, 1, 3, 2, id % 4][(i + 2 * id + j) % 5], 0, 0, size)
       b.restore()
     }
   }
@@ -357,10 +396,11 @@ function predator(e) {
   c.save()
   c.translate(e.x, e.y)
   c.rotate(e.angle)
-  const size = s * (id === 1 ? 4.1 : 3.58)
-  if (guardians.naturalWidth) {
+  const size = s * [3.58,4.1,3.58,3,3.65,3.2][id]
+  const atlas = id >= 3 ? deepAtlas : guardians
+  if (atlas.naturalWidth) {
     let frame = floor((t * 13 + id * 3) % 12)
-    c.drawImage(guardians, 320 * frame, 320 * id, 320, 320, -size / 2, -size / 2, size, size)
+    c.drawImage(atlas, 320 * frame, 320 * (id % 3), 320, 320, -size / 2, -size / 2, size, size)
   } else dot(0, 0, s, "#ff8360")
   if (e.flash > 0) arc(0, 0, s * 1.12, "#ffead9aa", 2.2)
   c.restore()
@@ -368,7 +408,7 @@ function predator(e) {
     (e.boss ? e.charge : e.type === 1 ? e.fire : 10) > 0 &&
     (e.boss ? e.charge : e.fire) < (e.boss ? 1 : 0.68)
   ) {
-    let p = polar(e, e.angle, e.boss ? 415 : 146)
+    let p = polar(e, e.angle, e.boss ? [415,415,415,258,471,332][g.stage] : 146)
     path(
       [
         [e.x, e.y],
@@ -467,6 +507,7 @@ function objective() {
       oval(p.x, p.y, 5, 9, "#b4fff3", -t * 2 + (j * tau) / 7)
     }
   }
+  if (g.stage >= 3 && evolved()) return horizonDraw()
   if (g.boss?.ward) {
     const p = g.boss.ward
     dot(g.boss.x, g.boss.y, 92, "#85fff625")

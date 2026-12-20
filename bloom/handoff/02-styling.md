@@ -34,6 +34,7 @@ At 360 × 640, open Living reef with a full network. The sticky action row must 
 | Editable scene | Generator | Runtime layout |
 | --- | --- | --- |
 | [Sunbell.blend](../blender/Sunbell.blend) | [sunbell.py](../sunbell.py) and [pack.cjs](../pack.cjs) | Pip uses 16 frames of 512 × 640 in a 4 × 4 grid. The second camera renders a 4 × 3 atlas of 384 px cells for buildings, coral, pearls and stars. |
+| [Horizons.blend](../blender/Horizons.blend) | [horizons.py](../horizons.py) and [pack-horizons.cjs](../pack-horizons.cjs) | Sandclaw, Aurora and Solar Regent use three rows of twelve 320 px cells. Keep basalt, auroras and eclipse rings on the cached sea layer. |
 | [Guardians.blend](../blender/Guardians.blend) | [guardians.py](../guardians.py) | One row per guardian, 12 frames per row at 320 × 320. |
 
 The generators construct new scenes. They do not read edits from the saved Blender files. Render into a fresh directory. If you sculpt or keyframe by hand, preserve that scene and export its changed frames explicitly before replacing the atlas. If you change a generator, retain the matching scene and atlas in the same commit. See [render instructions](../README.md#source-and-build).

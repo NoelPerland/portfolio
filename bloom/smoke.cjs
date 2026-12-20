@@ -17,7 +17,7 @@ async function boot(browser, width, height, touch = false) {
     assert.equal(response.status(), 200)
     assert.ok((await response.body()).equals(readFileSync(file)), "Server is serving a different game build")
   }
-  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode(), garden.decode()]))
+  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode(), garden.decode(), deepAtlas.decode()]))
   await page.locator("#begin").waitFor()
   if (process.env.CAPTURE)
     await page.screenshot({ path: join(process.env.CAPTURE, "home-" + width + ".png") })
@@ -187,6 +187,56 @@ async function savedDive(browser) {
   console.log("PASS trail resume, malformed trail, legacy prices and stale write protection")
 }
 
+async function horizons(browser) {
+  const page = await boot(browser, 360, 640, true)
+  const tap = name => page.getByRole("button", { name }).tap()
+  await page.tap("#begin")
+  await page.evaluate(() => {
+    g.traits = [0]
+    summon()
+    g.boss.hp = 0
+    guardian(0)
+  })
+  assert.deepEqual(await page.evaluate(() => [g.stage, balance()]), [1, 5])
+  await tap(/Tide Vault/)
+  await tap(/Heart coral/)
+  await tap(/Heart coral/)
+  assert.deepEqual(await page.evaluate(() => [balance(), hpMax(), panel.scrollWidth <= panel.clientWidth]), [2,124,true])
+  await page.reload()
+  await tap(/Tide Vault/)
+  assert.deepEqual(await page.evaluate(() => [balance(),profile.ranks[0]]), [2,2])
+  await tap("Reassign")
+  await tap("Refund all")
+  assert.equal(await page.evaluate(() => balance()),5)
+  await tap("Milestones")
+  await tap("Back")
+  await page.tap("#begin")
+  for (const stage of [3,4,5]) {
+    await page.evaluate(stage => {
+      g.stage = stage
+      g.traits = Array.from({length: stage+1}, (_,i) => i*3)
+      startStage()
+      g.trial = 2
+      g.shield = 60
+      save()
+    },stage)
+    await page.reload()
+    await tap("Continue dive")
+    assert.deepEqual(await page.evaluate(() => [g.stage,g.trial,!!target()]),[stage,2,true])
+    await page.evaluate(() => {
+      g.trial = horizonTotal[g.stage-3]
+      summon()
+      hit(g.boss,g.boss.max)
+      save()
+    })
+    await page.reload()
+    await tap("Continue dive")
+    assert.deepEqual(await page.evaluate(() => [g.boss?.ward?.kind,balance()]),[["clamps","spark","eclipse"][stage-3],5])
+  }
+  await page.close()
+  console.log("PASS opal rewards, ranks, refunds and six late trial / shield restores")
+}
+
 async function main() {
   const browser = await chromium.launch(
     process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
@@ -195,6 +245,7 @@ async function main() {
     await desktop(browser)
     await mobile(browser)
     await savedDive(browser)
+    await horizons(browser)
     assert.deepEqual(errors, [])
   } finally {
     await browser.close()

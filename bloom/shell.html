@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bloomdrift | The Living Reef</title>
-<meta name="description" content="Swim through three ocean habitats, grow an automated coral colony and evolve a jellyfish to challenge the guardians.">
+<meta name="description" content="Swim through six ocean habitats, grow an automated coral colony and evolve a jellyfish to challenge the guardians.">
 <style>
 :root{color-scheme:dark;--paper:#fff6e8;--coral:#ffc361;--foam:#72ffe1;--ink:#071e2b;--panel:#08294afc;--glass:#062344ed;--veil:#010f1b85;--line:#bceee04a;--sub:#bed7da;--amber:#ffd893;--soft:#a5e5de12;--serif:Georgia,'Times New Roman',serif;--sans:'Segoe UI',system-ui,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:clip;background:var(--ink);color:var(--paper);font:16px/1.45 var(--sans);overscroll-behavior:none}
@@ -71,16 +71,33 @@ dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:6px 0;z-
 #panel .building img{width:44px;height:44px;flex-shrink:0}
 @media(max-width:450px){#panel .building{display:block}#panel .building img{width:32px;height:32px;vertical-align:middle;margin-right:6px}}
 @media(prefers-reduced-motion:reduce){#progress div{transition:none}}
+
+.voyage{display:flex;align-items:center;gap:6px;margin:17px 0 8px;max-width:330px}
+.voyage span{display:grid;place-items:center;flex:0 0 31px;height:31px;background:#082a49;color:#e5f5ff;border:1px solid #82cbe2;border-radius:50%;font:700 14px var(--sans)}
+.voyage .current{background:var(--coral);color:var(--ink);border-color:#ffe69d}
+.voyage .done{background:var(--foam);color:var(--ink)}
+#destination{font-weight:600;color:#fff4d7}
+#home .row{margin-top:22px}
+#extra{gap:16px}
+#extra button{color:#fff;font-size:14px}
+#extra #vault{color:#ffe28c}
+#panel .voyage{margin:6px 0 14px}
+#panel.reef{scroll-padding-bottom:84px}
+@media(max-width:620px) and (orientation:portrait){
+#home{bottom:13%}#home .row{margin-top:13px}#home .voyage{justify-content:center;margin:10px auto 4px}
+#extra{gap:12px}#extra button{font-size:13px}
+}
+@media(max-height:560px),(max-width:350px){#journey{display:none}#extra{gap:9px}#extra button{font-size:12px}}
 </style></head>
 <body>
 <canvas aria-label="Bloomdrift ocean. Use arrow keys or drag to swim."></canvas>
 <main id="home">
 <svg id="mark" viewBox="0 0 78 54" aria-hidden="true"><path d="M1 29Q39 -25 77 29Q39 43 1 29ZM14 30Q39 -19 64 30M29 33Q39 -24 49 33M13 33q-4 9 5 12m6 -11q0 11 8 16m7-16v19m14-19q0 11 -8 16m19-17q4 9-5 12"/></svg>
 <h1>Bloom<i>drift</i></h1>
-<p>Gather pearls. Grow your reef.<br>Help Pip face three ocean guardians.</p>
+<p>Grow your reef. Evolve with Pip.</p><div id="journey"></div><small id="destination"></small>
 <div class="row"><button id="begin" class="primary">Begin dive</button><button id="guide">How to play</button></div>
 </main>
-<nav class="row" id="extra"><button id="classic">Classic survival</button><button id="log">Field journal</button></nav>
+<nav class="row" id="extra"><button id="classic">Classic survival</button><button id="vault">Tide Vault</button><button id="log">Field journal</button></nav>
 <section id="hud" hidden aria-label="Dive status">
 <div id="stats"><b id="zone"></b><div id="health" role="meter" aria-label="Health" aria-valuemin="0"><div id="hp"></div></div>
 <div id="stock"><span title="Pearls"><span class="sr">Pearls </span><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M6 9Q6 6 10 6"/></svg><b id="pearls"></b></span><span title="Plankton"><span class="sr">Plankton </span><svg viewBox="0 0 20 20"><path d="M3 17Q-1 3 17 2Q18 19 3 17L12 8"/></svg><b id="food"></b></span><span title="Genes"><span class="sr">Genes </span><svg viewBox="0 0 20 20"><path d="M5 2C5 10 15 10 15 18M15 2C15 10 5 10 5 18M6 4H14M6 16H14"/></svg><b id="dna"></b></span></div></div>
@@ -94,6 +111,7 @@ dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:6px 0;z-
 <script>
 'use strict';
 const garden=new Image();garden.src='data:image/webp;base64,GARDEN_DATA';
+const deepAtlas=new Image();deepAtlas.src='data:image/webp;base64,HORIZONS_DATA';
 const guardians=new Image();guardians.src='data:image/webp;base64,GUARDIANS_DATA';
 const sprite=new Image();sprite.src='data:image/webp;base64,ATLAS_DATA';
 const legacy='CLASSIC_DATA';

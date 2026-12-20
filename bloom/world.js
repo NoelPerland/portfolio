@@ -22,6 +22,9 @@ const zones = [
     "Guide the young ray home",
     "Swim close to the ray as it crosses the trench.",
   ],
+  ["Ember shoals", "Sandclaw", "Carry 6 embers to the forges", "Slip between its pincers and Pulse at the clamps."],
+  ["Aurora shelf", "Aurora", "Charge and Pulse 6 drifting prisms", "Follow the moving sparks through the current."],
+  ["Solar caldera", "The Solar Regent", "Cross 8 moving sun gates", "Ride the eclipse back to the guardian."],
 ]
 const organs = [
   [
@@ -39,6 +42,21 @@ const organs = [
     ["Mirror", "Release a halo of stingers with every pulse."],
     ["Pearl heart", "Gain 75 health. Stingers deal 9 extra damage."],
   ],
+  [
+    ["Harpoon", "Deal 55% more damage to guardians."],
+    ["Forked lightning", "Each volley also hits a second nearby target."],
+    ["Molten armor", "Take 25% less damage. Pulse heals 9 health and cracks another 3% off guardian health."],
+  ],
+  [
+    ["Ice needles", "Fire 40% faster and slow hostile shots by 20%."],
+    ["Polar echo", "Pulse fires four homing shards at the nearest enemy."],
+    ["Frost guard", "Recover 3 health a second and gain a longer Pulse shield."],
+  ],
+  [
+    ["Supernova", "Double the damage of your main stingers."],
+    ["Daybreak", "Every third volley fires three additional homing flares."],
+    ["Sun ward", "Pulse cooldown drops by 40%. Each Pulse strikes nearby foes for 110 extra damage."],
+  ],
 ]
 const species = [
   ["Filter", 6, "Harvests plankton automatically. Stores up to 8."],
@@ -48,9 +66,18 @@ const species = [
   ["Tideforge", 24, "After evolving, convert genes into homing missiles. Releases on Pulse."],
   ["Skimmer", 18, "Sends a collector to retrieve pearls while you fight."],
 ]
+const currents = [
+  "",
+  "Slipstream · Swim 20% faster. Hunters move 15% faster.",
+  "Lightning · Pulse recovers 25% sooner. Enemy shots fly 20% faster.",
+  "Red bloom · Reef production rises 30%. Guardians gain 15% health.",
+]
+const current = (tide = g.tide) => tide ? 1 + (tide - 1) % 3 : 0
 const has = (i) => g.traits.includes(i),
-  cost = () => (g.sunbell ? [14, 66, 154] : [4, 28, 84])[g.stage] + g.tide * [14, 34, 72][g.stage],
-  hpMax = () => 100 + (has(2) ? 45 : 0) + (has(8) ? 75 : 0) + 10 * min(profile.wins, 5)
+  cost = () => (g.sunbell || g.stage >= 3 ? [14, 66, 154, 195, 235, 285] : [4, 28, 84])[g.stage] + min(3,g.tide) * [14, 34, 72, 80, 90, 100][g.stage],
+  pulseDelay = () => (has(1) ? 1.9 : 3.1) * (1 - 0.05 * profile.ranks[2]) * (has(17) ? 0.6 : 1) * (current() === 2 ? 0.75 : 1),
+  reefSpeed = () => (g.lineage === 1 ? 1.2 : 1) * (1 + profile.ranks[3] * 0.08) * (current() === 3 ? 1.3 : 1),
+  hpMax = (dive = g) => 100 + (dive.traits.includes(2) ? 45 : 0) + (dive.traits.includes(8) ? 75 : 0) + 10 * min(profile.wins, 5) + profile.ranks[0] * 12
 const box = (p) => {
   p.x = clamp(p.x, 45, 1555)
   p.y = clamp(p.y, 55, 1045)
@@ -85,6 +112,7 @@ let muted = true,
 let canSave = true,
   saveDelay = 0,
   lastRecord = null
+loadVault({})
 const storageKey = "bloom:reef:1"
 try {
   lastRecord = localStorage.getItem(storageKey)
@@ -100,7 +128,8 @@ try {
       profile.blueprint = data.profile.blueprint
       profile.highest = data.profile.highest
     }
-    profile.seen = data.profile.seen.filter((n) => [0, 1, 2].includes(n))
+    profile.seen = [...new Set(data.profile.seen.filter(n => Number.isInteger(n) && zones[n]))]
+    loadVault(data.profile)
     for (let k of ["wins", "best"])
       if (Number.isFinite(data.profile[k]) && data.profile[k] >= 0) profile[k] = data.profile[k]
     if (Number.isSafeInteger(data.profile.stars) && data.profile.stars >= 0) profile.stars = data.profile.stars
@@ -133,7 +162,7 @@ function validDive(s) {
   const pos = (p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)
   if (
     !pos(s) ||
-    ![0, 1, 2].includes(s.stage) ||
+    !Number.isInteger(s.stage) || !zones[s.stage] ||
     ![
       "hp",
       "genes",
@@ -160,7 +189,7 @@ function validDive(s) {
   )
     return false
   if (!validNodes(s.nodes)) return false
-  if (!Array.isArray(s.targets) || s.targets.length !== [3, 4, 0][s.stage] || !s.targets.every(pos))
+  if (s.stage >= 3 ? !validHorizon(s) : !Array.isArray(s.targets) || s.targets.length !== [3, 4, 0][s.stage] || !s.targets.every(pos))
     return false
   if (s.boss?.ward?.kind === "beam" && !Number.isFinite(s.boss.ward.held)) return false
   if (s.ray?.snared && (!Number.isFinite(s.ray.warning) || !Number.isInteger(s.ray.rescues))) return false
@@ -267,6 +296,8 @@ function startStage() {
     shoal: null,
     nextShoal: true,
     trail: null,
+    trailPaid: false,
+    volleyCount: 0,
     trial: 0,
     boss: null,
     targets: [],
@@ -281,7 +312,8 @@ function startStage() {
       timer: 2,
     }))
   if (a === 2) g.ray = { x: g.tide % 2 ? 1420 : 180, y: 800, progress: 0, rescues: 0 }
-  if (g.tide) {
+  if (a >= 3) horizonStart()
+  if (g.tide && a < 3) {
     // Rotate routes between generations while keeping every target inside the arena.
     const a = g.tide * 2.4
     for (const p of g.targets)
@@ -296,7 +328,9 @@ function run(resume = false, tide = 0, lineage = 0) {
   if (resume) {
     g = structuredClone(saved)
     // Older dives retain their original prices. A broken optional trail must not invalidate a dive.
-    g.sunbell = g.sunbell === true
+    g.sunbell = g.sunbell === true || g.stage >= 3
+    g.hp = min(g.hp, hpMax())
+    if (!Number.isInteger(g.starSites) || g.starSites < 0 || g.starSites > 6) g.starSites = 0
     if (!Number.isSafeInteger(g.trails) || g.trails < 0) g.trails = 0
     if (g.trail && (!Number.isInteger(g.trail.step) || g.trail.step < 0 || g.trail.step >= 5 ||
         !Number.isFinite(g.trail.angle) || !Number.isFinite(g.trail.time) || !(g.trail.time > 0 && g.trail.time <= 15))) g.trail = null
@@ -332,11 +366,11 @@ function run(resume = false, tide = 0, lineage = 0) {
 const evolved = () => g.traits.length > g.stage
 const production = (i) => g.nodes.filter((n) => n.kind === i)
 const food = () => production(0).reduce((a, b) => a + b.stock, 0)
-const shoalYield = () => [2, 8, 20][g.stage] + g.tide * 2
+const shoalYield = () => [2, 8, 20, 32, 42, 52][g.stage] + g.tide * 2
 // A vent draws a five-star spiral leading back into the reef.
 const starRank = () => profile.stars >= 8 ? 3 : profile.stars >= 3 ? 2 : profile.stars >= 1 ? 1 : 0
 const starPosition = () => polar(g, g.clock * 2.45, 80)
-const trailYield = () => [2, 6, 14][g.stage]
+const trailYield = () => [2, 6, 14, 22, 30, 38][g.stage]
 function trailPoint(step) {
   const turn = (g.tide + g.stage) % 2 ? -1 : 1
   return polar(hub, g.trail.angle + turn * (step + 1) * 0.53, 365 - step * 53)
@@ -366,7 +400,8 @@ function swimTrail(dt) {
     profile.stars++
     const reward = !previousRank ? "Nova joined you!" : starRank() > previousRank
       ? "Nova grew to rank " + starRank() + "!" : "Star trail complete!"
-    notify(reward + " +" + trailYield() + " genes")
+    const opals = rewardTrail()
+    notify(reward + " +" + trailYield() + " genes" + (opals ? " · +" + opals + " opals" : ""))
     save()
   }
 }
@@ -417,7 +452,7 @@ function forage(dt) {
 function produce(dt) {
   const filters = production(0)
   for (let [i, n] of g.nodes.entries()) {
-    n.wait -= dt * (n.kind <= 1 && g.boost > 0 ? 2 : 1) * (n.kind <= 1 && g.lineage === 1 ? 1.2 : 1)
+    n.wait -= dt * (n.kind <= 1 && g.boost > 0 ? 2 : 1) * (n.kind <= 1 ? reefSpeed() : 1)
     if (n.wait > 0) continue
     let p = spawnAt(i),
       lvl = n.level
@@ -498,8 +533,13 @@ function sting(p, enemy, power, color, spread = 0) {
 function pulse() {
   if (mode !== "play" || g.cd > 0) return
   let rad = has(4) ? 245 : 166
-  g.cd = has(1) ? 1.9 : 3.1
-  g.shield = max(g.shield, g.lineage === 2 ? 1.15 : 0.6)
+  g.cd = pulseDelay()
+  if (has(11)) heal(9)
+  if (has(13)) {
+    const foe = nearest(g, 495)
+    if (foe) for (let i = 0; i < 4; i++) sting(polar(g, i * PI / 2, 37), foe, 38, "#a0ffff")
+  }
+  g.shield = max(g.shield, (g.lineage === 2 ? 1.15 : 0.6) + (has(14) ? 0.5 : 0))
   wave(g, rad, "#c7ffff")
   burst(g, "#91fff4", 28, 260)
   tone(380, 0.54, 0.27, 48)
@@ -515,7 +555,8 @@ function pulse() {
   if (has(7)) for (let i = 0; i < 20; i++) sting(g, polar(g, (tau * i) / 20, 1), 30, "#ffd9a3")
   for (let e of enemies.concat(g.boss || [])) {
     if (dist(g, e) > rad + e.size) continue
-    hit(e, has(4) ? 104 : 52)
+    const fracture = e.boss && g.stage >= 3 ? e.max * (has(11) ? 0.06 : 0.03) : 0
+    hit(e, (has(4) ? 104 : 52) + (has(17) ? 110 : 0) + fracture)
     if (!e.boss) {
       const v = polar(e, atan2(e.y - g.y, e.x - g.x), 70)
       box(Object.assign(e, v))
@@ -532,6 +573,7 @@ function pulse() {
     notify(g.sunbell ? "Double production! Follow the stars." : "Double production for 13s")
     tone(279, 0.7, 0.2, 982)
   }
+  if (g.stage >= 3 && evolved()) horizonPulse()
   if (g.boss?.ward?.kind === "counter") {
     if (canParry(g.boss)) breakShield(g.boss)
     else notify(dist(g, g.boss) > 215 ? "Too far away. Swim closer." : "Too early. Wait for the open ring.")
@@ -557,12 +599,13 @@ function pulse() {
 }
 function hit(e, n) {
   if (e.hp <= 0 || e.ward) return
+  if (e.boss && has(9)) n *= 1.55
   if (e.boss && !e.split && e.hp - n <= e.max * 0.5) {
     e.hp = e.max * 0.5
     e.split = true
     shots = []
     e.charge = 3
-    e.ward =
+    e.ward = g.stage >= 3 ? horizonWard(e) :
       g.stage === 0
         ? { ...polar(hub, atan2(g.y - hub.y, g.x - hub.x) + PI * 0.77, 361), kind: "seal" }
         : g.stage === 1
@@ -571,7 +614,7 @@ function hit(e, n) {
     g.cd = 0
     wave(e, 105, "#93ffda")
     notify(
-      ["Swim through the gold seal", "Wait for the charge, then Pulse", "Protect the ray from the beam"][
+      g.stage >= 3 ? horizonHints()[0] : ["Swim through the gold seal", "Wait for the charge, then Pulse", "Protect the ray from the beam"][
         g.stage
       ],
     )
@@ -592,7 +635,8 @@ function hit(e, n) {
 }
 function hurt(n) {
   if (g.shield > 0) return
-  g.hp = max(0, g.hp - n)
+  if (g.boss) g.boss.untouched = false
+  g.hp = max(0, g.hp - n * (has(11) ? 0.75 : 1) * (1 - 0.05 * profile.ranks[5]))
   g.shield = 1.1
   rest = 4
   shake = soft ? 0 : 7
@@ -607,13 +651,14 @@ function volley(p, count, speed, base = 0) {
   }
 }
 function summon() {
-  const hp = [685, 1680, 3300][g.stage] * (1 + 0.45 * g.tide)
+  const hp = [685, 1680, 3300, 4900, 6350, 8800][g.stage] * (1 + 0.45 * g.tide) * (current() === 3 ? 1.15 : 1)
   g.boss = {
     ...point(g.x < 800 ? 1330 : 270, 510),
     size: 58,
     hp,
     max: hp,
     boss: true,
+    untouched: true,
     fire: 2,
     charge: 4.7,
     flash: 0,
@@ -644,6 +689,7 @@ function guardian(dt) {
   }
   const w = e.ward
   if (w) {
+    if (g.stage >= 3) return horizonGuardian(e, dt)
     e.flash = 0
     if (w.kind === "counter") {
       e.charge -= dt
@@ -681,6 +727,7 @@ function guardian(dt) {
   e.fire -= dt
   const a = atan2(g.y - e.y, g.x - e.x)
   if (e.charge > 1) e.angle = a
+  if (g.stage >= 3) return deepFight(e, dt, a, fierce)
   if (e.charge < -0.65) e.charge = fierce ? 3.7 : 5.4
   if (e.charge <= 0) Object.assign(e, box(polar(e, e.angle, dt * (fierce ? 640 : 500))))
   else if (e.charge > 1 && dist(e, g) > 135) Object.assign(e, box(polar(e, a, dt * (45 + g.stage * 14))))
@@ -702,6 +749,7 @@ function trial(dt) {
     guardian(dt)
     return
   }
+  if (g.stage >= 3) return horizonTrial(dt)
   if (g.stage === 0) {
     let target = g.targets[g.trial]
     if (target && dist(target, g) < 54) {
@@ -788,7 +836,7 @@ function tick(dt) {
     y = (drag.y - H / 2) / zoom + cam.y - g.y
     if (hypot(x, y) < 12) x = y = 0
   }
-  const speed = (has(1) ? 292 : 222) / max(1, hypot(x, y)),
+  const speed = (has(1) ? 292 : 222) * (current() === 1 ? 1.2 : 1) / max(1, hypot(x, y)),
     a = 1 - Math.exp(-dt * 11)
   g.vx += (x * speed - g.vx) * a
   g.vy += (y * speed - g.vy) * a
@@ -798,9 +846,10 @@ function tick(dt) {
   if (keys.has(" ")) pulse()
   if (!g.boss && rest <= 0) heal(dt * 0.92)
   if (has(2)) heal(dt * 1.25)
+  if (has(14)) heal(dt * 3)
   for (let p of loot) {
     let d = dist(p, g)
-    if (d < (has(5) ? 210 : 93) + (g.lineage === 3 ? 66 : 0))
+    if (d < (has(5) ? 210 : 93) + (g.lineage === 3 ? 66 : 0) + 24 * profile.ranks[1])
       Object.assign(p, polar(p, atan2(g.y - p.y, g.x - p.x), min(d, 410 * dt)))
     if (d < 26) {
       g.pearls += p.n
@@ -818,13 +867,21 @@ function tick(dt) {
   if (mode !== "play") return
   if (g.spawn <= 0 && enemies.length < (g.boss ? 5 : 12)) {
     spawn()
-    g.spawn = max(0.84, (g.boss ? 4.6 : 2.9) - 0.5 * g.stage - 0.18 * g.tide - min(0.95, g.clock / 140))
+    g.spawn = max(0.84, (g.boss ? 4.6 : 2.9) - 0.5 * min(g.stage, 2) - 0.18 * g.tide - min(0.95, g.clock / 140))
   }
   if (g.fire <= 0) {
     let e = nearest(g, 388)
     if (e) {
-      g.fire = (has(6) ? 0.245 : 0.48) / (g.surge > 0 ? 1.5 : 1)
+      g.fire = (has(6) ? 0.245 : 0.48) / (has(12) ? 1.4 : 1) / (g.surge > 0 ? 1.5 : 1)
       let damage = (has(8) ? 23 : 14) + 2 * g.stage + (g.lineage === 3 ? 3 : 0)
+      damage *= (1 + profile.ranks[4] * 0.08) * (has(15) ? 2 : 1)
+      if (has(10)) {
+        const second = enemies.find(other => other !== e && other.hp > 0 && dist(other,g) < 400)
+        if (second) sting(g, second, damage, "#f4a3ff")
+        else sting(g, e, damage * 0.55, "#f4a3ff")
+      }
+      if (has(16) && ++g.volleyCount % 3 === 0)
+        for (const angle of [0,2,4]) sting(polar(g,angle,48), e, 48, "#ffb46d")
       sting(g, e, damage, "#c9fffb")
       if (starRank() && g.sunbell) sting(starPosition(), e, 2 + starRank(), "#ffe167")
       if (has(0)) for (let da of [-0.16, 0.16]) sting(g, e, damage * 0.78, "#ffd2c9", da)
@@ -837,7 +894,7 @@ function tick(dt) {
     e.fire -= dt
     let d = dist(g, e),
       a = atan2(g.y - e.y, g.x - e.x),
-      v = [68, 92, 47][e.type] + g.stage * 12
+      v = ([68, 92, 47][e.type] + g.stage * 12) * (current() === 1 ? 1.15 : 1)
     if (e.type === 1) {
       if (e.fire > 0.68) e.angle = a
       v = e.fire <= 0 ? 310 : e.fire < 0.68 ? 0 : v
@@ -853,9 +910,10 @@ function tick(dt) {
     Object.assign(e, box(polar(e, e.angle, v * dt)))
     if (d < e.size + 14) hurt(11 + e.type * 3)
   }
+  const travel = dt * (has(12) ? 0.8 : 1) * (current() === 2 ? 1.2 : 1)
   for (let s of shots) {
-    s.x += s.vx * dt
-    s.y += s.vy * dt
+    s.x += s.vx * travel
+    s.y += s.vy * travel
     s.life -= dt
     if (dist(s, g) < 20) {
       s.life = 0
@@ -878,4 +936,39 @@ function tick(dt) {
   for (let p of packets) p.u += dt * 0.95
   packets = packets.filter((p) => p.u < 1)
   if (g.hp <= 0) defeat()
+}
+
+// Distinct attack rhythms, with the charge direction locked for its final second.
+function deepFight(e, dt, aim, fierce) {
+  const crab = g.stage === 3, eel = g.stage === 4
+  const gap = dist(g,e)
+  if (e.charge <= 0) {
+    Object.assign(e,box(polar(e,e.angle,dt * (eel ? 760 : crab ? 415 : 535))))
+    if (e.charge <= -0.62) {
+      if (eel) volley(e,10,124,e.angle)
+      e.charge = (crab ? 6.4 : eel ? 4.1 : 5.3) - (fierce ? 0.65 : 0)
+    }
+  } else if (e.charge > 1) {
+    const strafe = crab ? 1.16 * sin(g.clock * 1.45) : eel ? 0.68 * cos(g.clock * 3) : 0.94
+    const direction = gap > 300 ? aim : aim + strafe + (gap < 140 ? PI / 2 : 0)
+    Object.assign(e,box(polar(e,direction,dt * (eel ? 127 : 79))))
+    if (e.fire <= 0) {
+      if (crab) {
+        for (const sign of [-1,1]) {
+          const claw = polar(e, aim + sign * PI / 2, 70)
+          for (let i=0; i<4; i++) volley(claw,1,145 + 8*i,aim - sign * (0.13 + i * 0.19))
+        }
+        e.fire = fierce ? 1.5 : 2.1
+      } else if (eel) {
+        for (const side of [-1,0,1]) volley(e,1,192,aim + side * 0.36)
+        e.fire = fierce ? 0.84 : 1.1
+      } else {
+        volley(e,6,131,g.clock * 0.53)
+        if (fierce) volley(e,4,162,-g.clock * 0.44)
+        e.fire = 0.92
+      }
+      tone(crab ? 126 : eel ? 247 : 196,0.27,0.075,77)
+    }
+  }
+  if (dist(g,e) < e.size + 16) hurt(crab ? 28 : 23)
 }

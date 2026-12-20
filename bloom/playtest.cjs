@@ -7,6 +7,9 @@ const { join } = require("path")
     for (const scenario of process.argv.slice(2).length
       ? process.argv.slice(2)
       : ["000", "111", "222", "020grow"]) {
+      const build = scenario.match(/^[012]{6}|^[012]{3}/)?.[0]
+      if (!build) throw Error("Pick three or six mutations, each 0–2")
+      const picks = build.length === 3 ? build.repeat(2) : build
       const p = await b.newPage({ viewport: { width: 1366, height: 768 } })
       const errors = []
       p.on("pageerror", (err) => errors.push(err.message))
@@ -30,7 +33,7 @@ const { join } = require("path")
           for (const n of ["drawImage", "fillRect", "fill", "stroke", "fillText"]) c[n] = () => {}
         })
       await p.locator("#begin").click()
-      for (let tide = 0; tide <= (scenario.includes("repeat") ? 1 : 0); tide++) {
+      for (let tide = 0; tide <= (scenario.includes("cycle") ? 3 : scenario.includes("repeat") ? 1 : 0); tide++) {
         await p.evaluate(() => {
           seen.clear()
           window.vents = 0
@@ -40,8 +43,8 @@ const { join } = require("path")
         })
         const records = []
         const check = require("node:assert/strict")
-        for (let i = 0; i < 150; i++) {
-          const data = await p.evaluate((scenario) => {
+        for (let i = 0; i < 360; i++) {
+          const data = await p.evaluate(({scenario,picks}) => {
             const record = (event) => ({
               event,
               time: g.total.toFixed(1),
@@ -53,6 +56,7 @@ const { join } = require("path")
               trails: g.trails || 0,
               rank: starRank(),
               traits: g.traits,
+              opals: profile.opals,
               craft: g.crafted,
               kills: g.kills,
               win: profile.wins,
@@ -138,7 +142,7 @@ const { join } = require("path")
               }
               if (!evolved() && g.genes >= cost()) {
                 key("e")
-                panel.querySelectorAll(".pick")[+scenario[g.stage]].click()
+                panel.querySelectorAll(".pick")[+picks[g.stage]].click()
                 return record("mutation")
               }
               let aim = target() || loot.reduce((a, b) => (a && dist(a, g) < dist(b, g) ? a : b), null)
@@ -167,7 +171,7 @@ const { join } = require("path")
               }
               if (
                 g.cd <= 0 &&
-                (ward?.kind === "counter"
+                (horizonCanPulse() || (ward?.kind === "counter"
                   ? canParry(g.boss)
                   : snared
                     ? dist(g, g.ray) < 150
@@ -175,7 +179,7 @@ const { join } = require("path")
                       (g.stage === 1 && evolved() && !g.boss && dist(aim, g) < 142) ||
                       enemies.some((e) => dist(e, g) < 89) ||
                       shots.some((e) => dist(e, g) < 90) ||
-                      (g.boss && dist(g.boss, g) < 166))
+                      (g.boss && dist(g.boss, g) < 166)))
               ) {
                 const vent = g.vent
                 $("pulse").click()
@@ -189,10 +193,10 @@ const { join } = require("path")
               if (!lastBoss && g.boss) return record("boss")
             }
             return record("swim")
-          }, scenario)
-          if (data.event !== "swim") console.log(scenario, JSON.stringify(data))
+          }, {scenario,picks})
+          if (data.event !== "swim" || data.win > tide) console.log(scenario, JSON.stringify(data))
           if (
-            ["boss", "seal", "shoal", "trail", "snare", "beam", "counter"].includes(data.event) &&
+            ["boss", "clamps", "spark", "eclipse", "seal", "shoal", "trail", "snare", "beam", "counter"].includes(data.event) &&
             process.env.CAPTURE
           )
             await p.screenshot({
@@ -206,13 +210,13 @@ const { join } = require("path")
         check.equal(records.at(-1).win, tide + 1)
         check.deepEqual(
           records.at(-1).traits,
-          Array.from(scenario.slice(0, 3), (digit, i) => i * 3 + Number(digit)),
+          Array.from(picks, (digit, i) => i * 3 + Number(digit)),
         )
         check.deepEqual(
           [...new Set(records.filter((d) => d.event === "boss").map((d) => d.stage))],
-          [0, 1, 2],
+          [0, 1, 2, 3, 4, 5],
         )
-        check.deepEqual([...new Set(records.at(-1).shields)], ["seal", "counter", "beam"])
+        check.deepEqual([...new Set(records.at(-1).shields)], ["seal", "counter", "beam", "clamps", "spark", "eclipse"])
         check.equal(records.at(-1).rescues, 2)
         const before = records.at(-1).nodes
         await p.getByText("Higher tide", { exact: true }).click()
