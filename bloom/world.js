@@ -237,6 +237,28 @@ function soundOn() {
     muted = true
   }
 }
+// Slow, interlocking swells. Each habitat changes the pitch center.
+const depths = [73.42, 65.41, 55, 82.41, 98, 87.31]
+function undertone() {
+  if (!ac || ac.state !== "running" || muted) return
+  const root = depths[g.stage]
+  const now = ac.currentTime
+  const step = floor(g.total / 6) % 4
+  const pitches = [1,1.502,[2.245,2,2.52,2.994][step],g.boss ? 1.19 : 3.998]
+  pitches.forEach((scale,i) => {
+    const sound = ac.createOscillator(), envelope = ac.createGain()
+    const begin = now + i*0.17, duration = g.boss ? 3.8 : 6
+    const frequency = root * scale
+    sound.frequency.setValueAtTime(frequency,begin)
+    sound.frequency.linearRampToValueAtTime(frequency*1.005,begin+duration)
+    envelope.gain.setValueAtTime(0,begin)
+    envelope.gain.linearRampToValueAtTime(0.078/(1+i*0.38),begin+duration*0.34)
+    envelope.gain.exponentialRampToValueAtTime(0.0001,begin+duration)
+    sound.connect(envelope).connect(master)
+    sound.start(begin)
+    sound.stop(begin+duration+0.02)
+  })
+}
 function tone(hz, len = 0.19, vol = 0.14, end = hz, type = "sine") {
   if (!ac || muted || ac.state !== "running") return
   const osc = ac.createOscillator(),
@@ -262,6 +284,7 @@ function wave(p, size, color) {
   rings.push({ ...point(p.x, p.y), size, color, life: 0.48 })
 }
 function clearTransient() {
+  resetGlide()
   enemies = []
   shots = []
   bolts = []
@@ -835,10 +858,9 @@ function tick(dt) {
     save()
     saveDelay = 4
   }
-  if (!muted && t >= nextChord) {
-    nextChord = t + 3.1
-    let root = [110, 130.81, 98, 146.83][floor(g.total / 6.2) % 4] * (g.boss ? 1.5 : 1)
-    ;[1, 1.5, 2.25].forEach((k) => tone(root * k, 4, 0.055, root * k * 1.003))
+  if (!muted && ac && ac.currentTime >= nextChord) {
+    nextChord = ac.currentTime + (g.boss ? 2.45 : 4.1)
+    undertone()
   }
   if (g.hp <= 0) {
     defeat()
@@ -851,7 +873,7 @@ function tick(dt) {
     y = (drag.y - H / 2) / zoom + cam.y - g.y
     if (hypot(x, y) < 12) x = y = 0
   }
-  const speed = (has(1) ? 292 : 222) * (current() === 1 ? 1.2 : 1) / max(1, hypot(x, y)),
+  const speed = glideFactor(dt) * (has(1) ? 292 : 222) * (current() === 1 ? 1.2 : 1) / max(1, hypot(x, y)),
     a = 1 - Math.exp(-dt * 11)
   g.vx += (x * speed - g.vx) * a
   g.vy += (y * speed - g.vy) * a
@@ -870,6 +892,7 @@ function tick(dt) {
       Object.assign(p, polar(p, atan2(g.y - p.y, g.x - p.x), min(d, 410 * dt)))
     if (d < 26) {
       g.pearls += p.n
+      collectGlide()
       relicEvent("pearl")
       p.gone = true
       burst(p, "#ffdf95", 8, 65)
@@ -904,7 +927,7 @@ function tick(dt) {
       if (starRank() && g.sunbell) sting(starPosition(), e, 2 + starRank(), "#ffe167")
       if (has(0)) for (let da of [-0.16, 0.16]) sting(g, e, damage * 0.78, "#ffd2c9", da)
       if (has(3)) for (let i = 0; i < 2; i++) sting(polar(g, t * 1.7 + PI * i, 63), e, 9, "#ffada0")
-      tone(512, 0.07, 0.03, 285)
+      tone(335, 0.12, 0.022, 130)
     }
   }
   for (let e of enemies) {

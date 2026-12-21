@@ -15,11 +15,11 @@ For moving cues, use Game Feel to tune the timing, then Game Playtest to capture
 | Layer | Responsibility | Review criterion |
 | --- | --- | --- |
 | Water and reef | Establish depth through overlapping silhouettes, light shafts and parallax. | Distant fish never resemble hostile shots. |
-| Creatures | Keep the pink bell and trailing arms recognizable at gameplay scale. | The bell remains visible through the shield. |
+| Creatures | Keep the translucent coral bell and trailing arms recognizable at gameplay scale. | The bell remains visible through the shield. |
 | Actions | Use gold for pearls and direction, turquoise for vents and coral for danger. | Shape, movement and text also convey meaning. |
 | Interface | Reserve the center for swimming. Put decisions in paused dialogs. | Controls stay reachable without obscuring the current target. |
 
-Use [shell.html](../shell.html) for text, semantic buttons, dialogs, focus indicators, safe areas and color tokens. Use [ocean.js](../ocean.js) for world geometry, sprites, camera and effects. Keep the serif wordmark, warm ivory type and dark instrument panels. Avoid visible bullets, glowing text and decorative effects behind instructions. The portfolio's plum theme belongs outside the game.
+Use [shell.html](../shell.html) for text, semantic buttons, dialogs, focus indicators, safe areas and color tokens. Use [water.js](../water.js) for the backgrounds and jellyfish, [fauna.js](../fauna.js) for the predators and companions, and [ocean.js](../ocean.js) for world geometry, sprites, camera and effects. Keep the serif wordmark, warm ivory type and dark instrument panels. Avoid visible bullets, glowing text and decorative effects behind instructions. The portfolio's plum theme belongs outside the game.
 
 ## Make the next action legible
 
@@ -33,10 +33,10 @@ At 360 × 640, open Living reef with a full network. The sticky action row must 
 
 | Editable scene | Generator | Runtime layout |
 | --- | --- | --- |
-| [Sunbell.blend](../blender/Sunbell.blend) | [sunbell.py](../sunbell.py) and [pack.cjs](../pack.cjs) | Pip uses 16 frames of 512 × 640 in a 4 × 4 grid. The second camera renders a 4 × 3 atlas of 384 px cells for buildings, coral, pearls and stars. |
-| [Companions.blend](../blender/Companions.blend) | [companions.py](../companions.py) and [pack-companions.cjs](../pack-companions.cjs) | Mango, Mint and Plum use eight 160 px frames each at 10 fps. Journal portraits share the atlas. |
-| [Horizons.blend](../blender/Horizons.blend) | [horizons.py](../horizons.py) and [pack-horizons.cjs](../pack-horizons.cjs) | Sandclaw, Aurora and Solar Regent use three rows of twelve 320 px cells. Keep basalt, auroras and eclipse rings on the cached sea layer. |
-| [Guardians.blend](../blender/Guardians.blend) | [guardians.py](../guardians.py) | One row per guardian, 12 frames per row at 320 × 320. |
+| [Pelagia.blend](../blender/Pelagia.blend) | [pelagia.py](../pelagia.py) and [pack-pelagia.cjs](../pack-pelagia.cjs) | Four columns by three rows of 576 × 768 cells. The bell center is 24% down the tile. |
+| [Sunbell.blend](../blender/Sunbell.blend) | [sunbell.py](../sunbell.py) and [pack.cjs](../pack.cjs) | The second camera renders the garden atlas. Creature frames from this scene are archived. |
+
+The title painting and six habitat plates share the lighting, brass and ink palette in the [art references](04-art-references.md). Crop at least four pixels inside each plate to avoid bleeding from the next row. Each fauna species has twelve poses cached on demand. Check them against both the ice and volcanic landscapes.
 
 The generators construct new scenes. They do not read edits from the saved Blender files. Render into a fresh directory. If you sculpt or keyframe by hand, preserve that scene and export its changed frames explicitly before replacing the atlas. If you change a generator, retain the matching scene and atlas in the same commit. See [render instructions](../README.md#source-and-build).
 

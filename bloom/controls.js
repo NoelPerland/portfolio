@@ -48,10 +48,10 @@ function home() {
   mode = "home"
   display(false)
   setSea(0)
-  $("begin").textContent = saved ? "Continue dive" : "Begin dive"
-  $("vault").textContent = "Tide Vault" + (balance() ? " · " + balance() : "")
-  $("journey").innerHTML = routeStrip(saved?.stage ?? (profile.fullBest ? 6 : 0))
-  $("destination").textContent = saved ? (saved.stage+1) + " / 6 · " + zones[saved.stage][0] : profile.fullBest ? "Six seas cleared · Higher Tide unlocked" : "Six habitats · Six guardians"
+  $("beginLabel").textContent = saved ? "Continue dive" : "Begin dive"
+  $("vaultLabel").textContent = "Tide Vault" + (balance() ? " · " + balance() : "")
+  $("journey").innerHTML = chartLine(saved?.stage ?? (profile.fullBest ? 6 : 0))
+  $("destination").textContent = saved ? (saved.stage+1) + " / 6 · " + zones[saved.stage][0] : profile.fullBest ? "Six seas cleared · Higher Tide unlocked" : "Sunlit gardens"
   $("toast").hidden = true
 }
 function resumePlay() {
@@ -83,7 +83,7 @@ $("audio").onclick = () => {
 function guide(back) {
   menu(
     "How to play",
-    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Collect the five stars in order for pearls and bonus genes. Your first trail hatches Nova, a companion who fires alongside you. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. After each mutation, take a side trip to earn a relic or go straight to the trial. Use Field journal to equip a starter relic for your next dive. Follow the gold compass. Pulse clears enemy shots and shields you briefly. Defeat six guardians. Spend opals in the Tide Vault for permanent upgrades. You can refund them anytime.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
+    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Link three pickups while swimming to ride a faster current. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Collect the five stars in order for pearls and bonus genes. Your first trail hatches Nova, a companion who fires alongside you. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. After each mutation, take a side trip to earn a relic or go straight to the trial. Use Field journal to equip a starter relic for your next dive. Follow the gold compass. Pulse clears enemy shots and shields you briefly. Defeat six guardians. Spend opals in the Tide Vault for permanent upgrades. You can refund them anytime.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
     back,
     [],
     [button("Got it", back, "primary")],
@@ -110,6 +110,7 @@ function pause() {
         pause()
       }),
       vaultButton(pause),
+      button("Dive chart", () => chart(pause)),
       button("Field journal", () => journal(pause)),
       button("Main menu", home),
     ],
@@ -568,8 +569,8 @@ function updateHUD() {
     let need = f ? 8 : 6,
       name = f ? "loom" : "filter"
     a =
-      g.pearls >= need ? "Open Reef and plant a " + name : "Gather " + (need - g.pearls) + " more gold pearls"
-    b = !f ? "Drag or use arrows to swim. Stings fire automatically." : "A loom converts plankton into genes."
+      g.pearls >= need ? "Open Reef and plant a " + name : "Gather " + (need - g.pearls) + (need - g.pearls === 1 ? " more gold pearl" : " more gold pearls")
+    b = glide.links === 3 ? "Riding a current · Swim faster for a moment." : !f ? "Drag or use arrows to swim. Stings fire automatically." : "A loom converts plankton into genes."
   } else if (!evolved()) {
     a = can
       ? "Open Evolve and choose a mutation"
@@ -632,7 +633,7 @@ function updateHUD() {
   const growing = f && l
   const ratio = growing ? g.genes / cost() : g.pearls / (f ? 8 : 6)
   $("progress").hidden = evolved()
-  $("fill").style.width = min(100, 100 * ratio) + "%"
+  $("fill").style.transform = "scaleX(" + clamp(ratio,0,1) + ")"
   $("fill").classList.toggle("ready", ratio >= 1)
   label("goal", a)
   label("tip", b)
@@ -651,6 +652,7 @@ $("begin").onclick = () => {
   else hatch(0, home)
 }
 $("guide").onclick = () => guide(home)
+$("chart").onclick = () => chart(home)
 $("vault").onclick = () => vault(home)
 $("log").onclick = () => journal(home)
 $("pause").onclick = pause

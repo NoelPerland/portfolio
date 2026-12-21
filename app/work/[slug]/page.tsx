@@ -27,7 +27,7 @@ const projects = {
     title: "Bloomdrift",
     goal: "Grow a reef that feeds your jellyfish while you explore six ocean habitats.",
     demo: "Drag or use the arrow keys to gather six pearls. Plant a Filter in Reef, then add a Loom for eight pearls. Follow the shoal, pulse at the vent and collect five stars to hatch Nova. Choose your first mutation at 14 genes.",
-    architecture: "Canvas draws the reef and plays animation frames rendered in Blender. The build packs the artwork, simulation, controls and Web Audio into one offline HTML file.",
+    architecture: "Canvas layers a jellyfish animated in Blender over six painted habitats. The dive chart draws depth contours with seeded simplex noise. The build packs the artwork, simulation, controls and Web Audio into one offline HTML file.",
     decision: "Stingers fire automatically. You decide when to spend a Pulse on defense and when to use it at a vent to double production.",
     evidence: "Spend guardian opals on permanent upgrades in the Tide Vault. Beat the Solar Regent to carry your reef into Higher Tide. Classic survival keeps its own score in the same browser.",
     live: "/bloomdrift.html",

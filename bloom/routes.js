@@ -18,10 +18,6 @@ function buddyUnlocked(id) {
   if (id === 3) return profile.relics.length === relics.length
   return id === 0
 }
-function buddySprite(ctx, id, x, y, size, frame = 0) {
-  if (!id || !companions.naturalWidth) return
-  ctx.drawImage(companions, frame*160, (id-1)*160, 160,160, x-size/2,y-size/2,size,size)
-}
 function crew(back) {
   const hints = ["Finish a star trail", "Try all three activities", "Explore all six habitats on side trips", "Discover all " + relics.length + " relics"]
   const items = buddyNames.map((name,i) => {
@@ -34,8 +30,7 @@ function crew(back) {
     const icon = document.createElement("canvas")
     icon.width = icon.height = 112
     const ctx = icon.getContext("2d")
-    if (i) buddySprite(ctx,i,56,56,112)
-    else gardenArt(ctx,11,56,56,88)
+    drawFamiliar(ctx,i,56,56,104,0)
     pick.prepend(icon)
     return pick
   })

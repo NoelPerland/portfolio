@@ -3,128 +3,188 @@
 <title>Bloomdrift | The Living Reef</title>
 <meta name="description" content="Swim through six ocean habitats, grow an automated coral colony and evolve a jellyfish to challenge the guardians.">
 <style>
-:root{color-scheme:dark;--paper:#fff6e8;--coral:#ffc361;--foam:#72ffe1;--ink:#071e2b;--panel:#08294afc;--glass:#062344ed;--veil:#010f1b85;--line:#bceee04a;--sub:#bed7da;--amber:#ffd893;--soft:#a5e5de12;--serif:Georgia,'Times New Roman',serif;--sans:'Segoe UI',system-ui,sans-serif}
+/* Hallmark: natural history atlas, edition in ink and brass.
+   Critique: Keep navigation close to the title. Give the open water to the bell. */
+@font-face{font-family:Cinzel;src:url(data:font/woff2;base64,CINZEL_DATA) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;src:url(data:font/woff2;base64,BARLOW_DATA) format("woff2");font-display:swap}
+:root{color-scheme:dark;--paper:#f5f1dd;--coral:#efb877;--foam:#9fe1d4;--ink:#07171d;--panel:#07171dfc;--glass:#04131bea;--veil:#020b10aa;--line:#c5dace44;--sub:#bed0d0;--amber:#eeca8d;--soft:#bad9da0c;--serif:Cinzel,Georgia,serif;--sans:Barlow,'Segoe UI',sans-serif;--gutter:8vw;--brass-line:#dfb77aa8;--brass-light:#ffda99;--wash:#ebbd7626;--hover:#fee8ac16;--hp:#fa976e;--enemy:#e7634d;--rule:#bb9e696e}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:clip;background:var(--ink);color:var(--paper);font:16px/1.45 var(--sans);overscroll-behavior:none}
 [hidden]{display:none!important}canvas,iframe{position:absolute;inset:0;width:100%;height:100%;border:0;touch-action:none}
 body{user-select:none;-webkit-user-select:none}
-button{color:inherit;font:600 15px var(--sans);background:var(--glass);cursor:pointer;border:1px solid var(--line);border-radius:11px;min-height:46px;padding:10px 17px;touch-action:manipulation}
+button{color:inherit;font:500 16px var(--sans);background:var(--glass);cursor:pointer;border:1px solid var(--line);border-radius:3px;min-height:46px;padding:12px 16px;touch-action:manipulation}
 button:hover:not(:disabled),button:focus-visible{border-color:var(--foam);color:var(--foam)}button:active{translate:0 1px}button:focus-visible{outline:3px solid var(--amber);outline-offset:3px}button:disabled{opacity:.62;cursor:default}
 .primary,.primary:hover:not(:disabled),.primary:focus-visible{background:var(--coral);color:var(--ink);border-color:var(--coral)}.primary:hover:not(:disabled){background:var(--paper)}
-h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance;font:400 clamp(32px,5vw,52px)/1.07 var(--serif);letter-spacing:-.04em;overflow-wrap:break-word}
-h1{font-size:min(10.3vw,18vh);letter-spacing:-.049em;line-height:1.04;margin:14px 0 20px -0.05em}
-i{font-weight:400;color:var(--coral)}
-#home{position:absolute;left:8%;top:49%;transform:translateY(-50%);max-width:85%}
-#home p{font-size:clamp(17px,1.52vw,24px);line-height:1.5;color:var(--sub)}
-#mark{width:62px;color:var(--foam);display:block}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#home .row{margin-top:32px}#home button{font-size:17px;min-width:144px;padding:16px 24px}
-#extra{position:absolute;bottom:max(4%,env(safe-area-inset-bottom));left:8%;gap:21px}
-#extra button{background:none;border:0;border-bottom:1px solid var(--line);padding:4px 0;border-radius:0;color:var(--sub)}
-#extra button:hover{color:var(--paper)}
-#top{position:absolute;top:max(18px,env(safe-area-inset-top));right:20px;gap:6px;z-index:2}
-#top button{width:46px;padding:10px;display:grid;place-items:center}
+h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance;font:400 clamp(32px,5vw,52px)/1.07 var(--serif);letter-spacing:.015em;overflow-wrap:break-word}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#top{position:absolute;top:max(18px,env(safe-area-inset-top));right:20px;gap:8px;z-index:2}
+#top button{width:46px;padding:12px;display:grid;place-items:center}
 svg{display:block;width:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #hud{pointer-events:none;position:absolute;inset:0;font-variant-numeric:tabular-nums}
-#stats,#mission,#toast,#bossbar{position:absolute;background:var(--glass);padding:12px 16px;border:1px solid var(--line);border-radius:14px}
+#stats,#mission,#toast,#bossbar{position:absolute;background:var(--glass);padding:12px 16px;border:1px solid var(--line);border-radius:3px}
 #stats{top:max(18px,env(safe-area-inset-top));left:20px;display:grid;gap:8px;min-width:210px}
-#health{height:6px;background:var(--line);border-radius:4px;overflow:clip}
+#health{height:6px;background:var(--line);border-radius:3px;overflow:clip}
 #hp,#bh{height:100%;background:var(--coral)}
-#stock{display:flex;justify-content:space-between;font-size:14px;gap:12px}#stock span{display:flex;align-items:center;gap:5px}
+#stock{display:flex;justify-content:space-between;font-size:14px;gap:12px}#stock span{display:flex;align-items:center;gap:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:clip;clip-path:inset(50%)}#stock svg{width:16px}#stock span:first-child{color:var(--amber)}#stock span:nth-child(2){color:var(--foam)}#stock span:last-child{color:var(--coral)}
 #mission{bottom:max(22px,env(safe-area-inset-bottom));left:20px;max-width:min(44vw,435px);font-size:15px}
-#goal{color:var(--foam);font-weight:600}#tip{color:var(--sub);font-size:14px}
-#actions{position:absolute;right:20px;bottom:max(22px,env(safe-area-inset-bottom));pointer-events:auto;gap:7px}
+#goal{color:var(--foam);font-weight:500}#tip{color:var(--sub);font-size:14px}
+#actions{position:absolute;right:20px;bottom:max(22px,env(safe-area-inset-bottom));pointer-events:auto;gap:8px}
 #actions button{min-height:54px;position:relative;overflow:clip}
-kbd{font:12px var(--sans);opacity:.88;border:1px solid currentColor;border-radius:5px;padding:1px 5px;margin-left:6px}
+kbd{font:12px var(--sans);opacity:.88;border:1px solid currentColor;border-radius:3px;padding:4px 4px;margin-left:8px}
 #cool{position:absolute;height:4px;bottom:0;left:0;background:var(--foam)}
 #toast,#bossbar{left:50%;transform:translateX(-50%);text-align:center;max-width:90vw;width:max-content;top:24px;color:var(--paper);font-weight:600}
-#toast{top:22%;padding:7px 15px;font-size:14px}
-#bossbar{width:30%;font-size:14px;padding:7px 15px}#bossbar>div{background:var(--line);height:5px;margin-top:5px}
-dialog{background:var(--panel);color:var(--paper);border:1px solid var(--line);width:min(590px,95vw);max-height:92dvh;border-radius:20px;padding:clamp(16px,3vw,32px);overscroll-behavior:contain}
+#toast{top:22%;padding:8px 16px;font-size:14px}
+#bossbar{width:30%;font-size:14px;padding:8px 16px}#bossbar>div{background:var(--line);height:5px;margin-top:4px}
+dialog{background:var(--panel);color:var(--paper);border:1px solid var(--line);width:min(590px,95vw);max-height:92dvh;border-radius:3px;padding:clamp(16px,3vw,32px);overscroll-behavior:contain}
 dialog::backdrop{background:var(--veil)}
-dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:6px 0;z-index:1}dialog h2{font-size:clamp(32px,5vw,45px);margin-bottom:12px}dialog p{margin:8px 0 14px;color:var(--sub)}strong,em{color:var(--foam);font-style:normal}dialog .row{margin-top:16px}dialog button{flex:auto}
+dialog.reef>.row{position:sticky;bottom:0;background:var(--ink);padding:8px 0;z-index:1}dialog h2{font-size:clamp(25px,4vw,36px);margin-bottom:12px}dialog p{margin:8px 0 16px;color:var(--sub)}strong,em{color:var(--foam);font-style:normal}dialog .row{margin-top:16px}dialog button{flex:auto}
 .pick{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:var(--soft);margin-top:8px}
 .pick small{display:block;color:var(--sub);font-size:14px;font-weight:400;margin-top:4px}.pick b{color:var(--amber);white-space:nowrap}button.chosen{border-color:var(--foam)}
-#chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:15px 0;color:var(--sub)}#chain button{padding:8px;font-size:14px}
-#classicBack{position:absolute;top:8px;left:8px;font-size:13px;padding:6px 11px}
-.flow{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:14px;color:var(--sub)}.flow strong{display:block}#panel .pick small{line-height:1.35} #panel button:disabled{opacity:.79} @media(pointer:coarse),(max-width:780px){kbd{display:none}}
-@media(max-width:850px){#actions button{padding:9px 12px}#mission{max-width:48%}#stats{min-width:158px}#bossbar{top:100px;width:50%}#toast{top:29%}}
+#chain{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0;color:var(--sub)}#chain button{padding:8px;font-size:14px}
+#classicBack{position:absolute;top:8px;left:8px;font-size:13px;padding:8px 12px}
+.flow{margin:12px 0;padding:12px 12px;border:1px solid var(--line);border-radius:3px;background:var(--soft);font-size:14px;color:var(--sub)}.flow strong{display:block}#panel .pick small{line-height:1.35} #panel button:disabled{opacity:.79} @media(pointer:coarse),(max-width:780px){kbd{display:none}}
+@media(max-width:850px){#actions button{padding:8px 12px}#mission{max-width:48%}#stats{min-width:158px}#bossbar{top:100px;width:50%}#toast{top:29%}}
 @media(max-width:620px) and (orientation:portrait){
-#home{top:auto;transform:none;bottom:15%;left:0;width:100%;max-width:none;text-align:center;padding:0 14px}
-#mark{display:none}h1{font-size:17.5vw;margin:0 0 12px}#home p{font-size:16px}#home .row{justify-content:center;margin-top:19px}#home button{min-width:0;padding:12px 16px;font-size:15px}
-#extra{left:0;width:100%;justify-content:center;bottom:3%}
-#mission{max-width:calc(100% - 24px);width:100%;bottom:calc(81px + env(safe-area-inset-bottom));left:12px;text-align:center;font-size:14px;padding:7px}
+#mission{max-width:calc(100% - 24px);width:100%;bottom:calc(81px + env(safe-area-inset-bottom));left:12px;text-align:center;font-size:14px;padding:8px}
 #tip{font-size:13px}#actions{left:12px;right:12px;bottom:calc(15px + env(safe-area-inset-bottom));justify-content:center}
 #actions button{flex:1;padding:8px 4px;min-height:52px;font-size:14px}
-#stats{left:12px;top:max(12px,env(safe-area-inset-top));padding:9px 11px;gap:5px}#top{right:12px;top:max(12px,env(safe-area-inset-top))}#bossbar{width:75%;top:104px}
+#stats{left:12px;top:max(12px,env(safe-area-inset-top));padding:8px 12px;gap:4px}#top{right:12px;top:max(12px,env(safe-area-inset-top))}#bossbar{width:75%;top:104px}
 }
-@media(max-height:520px){#mark{display:none}#home{left:6%;top:42%}h1{font-size:16vh;margin:4px 0 10px}#home p{font-size:15px}#home .row{margin-top:14px}#home button{font-size:14px;padding:9px 13px}#extra{left:6%;bottom:2%}#stats,#mission{left:8px;padding:5px 10px;font-size:13px;gap:3px;min-width:0}#stats,#top{top:8px}#actions,#mission{bottom:8px}#top,#actions{right:8px}#actions{gap:4px}#actions button{min-height:44px;padding:7px;font-size:13px}#tip{font-size:12px}#bossbar{top:8px;left:55%;width:30%}}
-
-.primary{box-shadow:inset 0 -4px #d78227,inset 0 2px #fff3a6;font-weight:750}
-#home button{border-radius:18px}
-#home p{color:#f4fffe;font-weight:500}
-#mission{min-width:min(300px,42vw)}
-#progress{height:6px;border-radius:4px;background:#ffffff28;margin-top:8px;overflow:hidden}
-#progress div{height:100%;background:#ffcb54;transition:width .18s ease-out;border-radius:inherit}
+@media(max-height:520px){#stats,#mission{left:8px;padding:4px 12px;font-size:13px;gap:4px;min-width:0}#stats,#top{top:8px}#actions,#mission{bottom:8px}#top,#actions{right:8px}#actions{gap:4px}#actions button{min-height:44px;padding:8px;font-size:13px}#tip{font-size:12px}#bossbar{top:8px;left:55%;width:30%}}#mission{min-width:min(300px,42vw)}
+#progress{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+#progress div{height:100%;background:var(--amber);transform-origin:left;transition:transform .18s ease-out;border-radius:inherit}
 #progress div.ready{background:var(--foam)}
 #panel .building{display:flex;align-items:center;gap:8px}
 #panel .building img{width:44px;height:44px;flex-shrink:0}
-@media(max-width:450px){#panel .building{display:block}#panel .building img{width:32px;height:32px;vertical-align:middle;margin-right:6px}}
+@media(max-width:450px){#panel .building{display:block}#panel .building img{width:32px;height:32px;vertical-align:middle;margin-right:8px}}
 @media(prefers-reduced-motion:reduce){#progress div{transition:none}}
 
-.voyage{display:flex;align-items:center;gap:6px;margin:17px 0 8px;max-width:330px}
-.voyage span{display:grid;place-items:center;flex:0 0 31px;height:31px;background:#082a49;color:#e5f5ff;border:1px solid #82cbe2;border-radius:50%;font:700 14px var(--sans)}
-.voyage .current{background:var(--coral);color:var(--ink);border-color:#ffe69d}
+.voyage{display:flex;align-items:center;gap:8px;margin:16px 0 8px;max-width:330px}
+.voyage span{display:grid;place-items:center;flex:0 0 31px;height:31px;background:var(--ink);color:var(--paper);border:1px solid var(--line);border-radius:50%;font:700 14px var(--sans)}
+.voyage .current{background:var(--coral);color:var(--ink);border-color:var(--amber)}
 .voyage .done{background:var(--foam);color:var(--ink)}
-#destination{font-weight:600;color:#fff4d7}
-#home .row{margin-top:22px}
-#extra{gap:16px}
-#extra button{color:#fff;font-size:14px}
-#extra #vault{color:#ffe28c}
-#panel .voyage{margin:6px 0 14px}
+#panel .voyage{margin:8px 0 16px}
 #panel.reef{scroll-padding-bottom:132px}
 dialog.reef>.row{box-shadow:0 32px var(--ink)}
 @media(max-height:460px){dialog.reef>.row{position:static;box-shadow:none}}
-@media(max-width:620px) and (orientation:portrait){
-#home{bottom:13%}#home .row{margin-top:13px}#home .voyage{justify-content:center;margin:10px auto 4px}
-#extra{gap:12px}#extra button{font-size:13px}
-}
-@media(max-height:560px),(max-width:350px){#journey{display:none}#extra{gap:9px}#extra button{font-size:12px}}
-
 .pick.crew,.pick.sideTrip{justify-content:flex-start;padding:12px}
 .pick.crew canvas{position:static;width:56px;height:56px;flex-shrink:0;pointer-events:none}
 .sideTrip b{margin-left:auto;font-size:13px}
-.routeIcon{width:54px;height:54px;flex:none;border-radius:50%;background:#06385c}
+.routeIcon{width:54px;height:54px;flex:none;background:transparent}
 .relicName svg{display:inline-block;width:24px;height:24px;vertical-align:middle;margin-right:8px}
 .routeIcon svg{stroke:none;width:100%;height:100%}
-@media(max-width:390px){.pick.sideTrip{gap:7px;padding:10px}.routeIcon{width:41px;height:41px}.sideTrip small{font-size:13px}}
+@media(max-width:390px){.pick.sideTrip{gap:8px;padding:12px}.routeIcon{width:41px;height:41px}.sideTrip small{font-size:13px}}
+
+
+#home{position:absolute;left:var(--gutter);top:47%;transform:translateY(-50%)}
+#mast{width:max-content;margin-left:-.03em}
+h1{font-size:min(7vw,12vh);letter-spacing:.01em;color:var(--paper);line-height:1.04}
+#subtitle{display:flex;gap:1.2em;align-items:center;margin:1.1em 0 0;color:var(--amber);font-size:clamp(12px,1vw,19px);font-family:var(--serif);word-spacing:.28em}
+#subtitle:before,#subtitle:after{content:"";flex:1;background:linear-gradient(90deg,transparent,var(--brass-line));height:1px}
+#subtitle:after{transform:rotate(180deg)}
+#menu{margin-top:clamp(32px,7vh,100px);display:grid;justify-items:start;gap:clamp(4px,.64vh,12px)}
+#menu button,#extra button{display:flex;align-items:center;gap:16px;background:transparent;border:none;border-radius:0;font:400 clamp(18px,1.66vw,33px)/1.2 var(--sans);letter-spacing:.02em;min-height:clamp(46px,6.1vh,84px);padding:8px 12px;color:var(--paper)}
+#menu svg,#extra svg{color:var(--amber);width:1.15em;stroke-width:1.55}
+#menu #begin{font:400 clamp(20px,1.86vw,36px)/1.3 var(--serif);letter-spacing:.02em;color:var(--brass-light);background:linear-gradient(90deg,var(--wash),transparent);margin:0 0 .4em;width:100%;position:relative;min-height:clamp(52px,7.8vh,92px)}
+#begin:after,#begin:before{content:"";position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,var(--amber),transparent)}
+#begin:after{bottom:0}#begin:before{top:0}
+#menu button:hover,#extra button:hover,#menu #begin:hover,#menu button:focus-visible,#extra button:focus-visible{color:var(--paper);background-color:var(--hover)}
+#extra{position:absolute;bottom:max(4vh,env(safe-area-inset-bottom));left:var(--gutter);right:5vw;display:flex;align-items:end;justify-content:space-between;pointer-events:none}
+#extra button{pointer-events:auto;font-size:clamp(15px,1.15vw,24px);gap:12px}
+#extra #chart{display:grid;text-align:right;gap:8px;min-width:215px;padding:8px 0 8px 20px}
+.chartHead{color:var(--amber);font-size:1em}
+#journey{height:16px;display:flex;align-items:center;justify-content:space-between;position:relative}
+#journey:before{content:"";position:absolute;width:100%;height:1px;background:var(--rule)}
+#journey i{background:var(--ink);border:1px solid var(--amber);width:8px;height:8px;transform:rotate(45deg)}
+#journey .cleared,#journey .here{background:var(--amber)}
+#journey .here{outline:1px solid var(--amber);outline-offset:3px}
+#stats #zone{font:400 16px var(--serif);letter-spacing:.025em}
+#stats{min-width:0}
+#stock{gap:20px}
+#health,#progress{height:4px}
+#actions .act{width:24px;color:var(--amber);display:inline-block;vertical-align:middle;margin-right:8px}
+#actions .primary .act{color:inherit}
+@media(max-width:850px){#stats #zone{font-size:14px}#actions .act{width:19px;margin-right:4px}}
+@media(max-width:370px),(max-height:520px){#actions .act{display:none}#stats #zone{font-size:13px}}
+#zone,#bossname,#goal{font-weight:500;letter-spacing:.045em}
+#stats,#mission,#toast,#bossbar{border-width:0 0 0 2px;border-color:var(--brass-line)}
+#toast,#bossbar{border-width:0 0 1px}
+#hp{background:var(--hp)}
+#bh{background:var(--enemy)}
+#zone{color:var(--paper)}
+#top button{border-radius:50%}
+#actions button{letter-spacing:.045em;font-size:16px}
+#stock span:first-child{color:var(--amber)}
+#panel{border-color:var(--rule)}
+#panel h2{color:var(--amber)}
+#panel .pick{border-width:1px 0 0;border-radius:0}
+#panel .pick:hover:not(:disabled),#panel .pick:focus-visible{background:var(--hover)}
+#panel .pick.chosen{color:var(--foam)}
+.soundings{position:relative;margin:16px 0;aspect-ratio:2.5/1}
+.soundings canvas,.location canvas{position:static;display:block;width:100%;height:auto;touch-action:pan-y}
+.soundings button{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;min-height:0;border-radius:50%;padding:0;border-color:var(--amber)}
+.location h3{margin:16px 0 4px;font-size:23px}
+.location span{color:var(--foam)}
+@media(max-height:540px){
+  #home{top:43%}#menu{margin-top:16px;gap:0}#menu button,#menu #begin{min-height:38px;font-size:16px;margin:0}
+  #extra{bottom:1vh}#extra button{font-size:14px}#subtitle{margin-top:4px}
+  #actions button{font-size:14px}#extra #chart{min-width:155px}
+}
+@media(max-width:740px) and (orientation:portrait){
+  :root{--gutter:7vw}
+  #home{top:auto;bottom:15%;transform:none;width:86%}
+  h1{font-size:12vw;text-align:center}
+  #mast{width:100%;margin:0}
+  #subtitle{font-size:12px;margin-top:8px}
+  #menu{margin-top:clamp(16px,4vh,44px);gap:0}
+  #menu button{min-height:clamp(44px,6vh,60px);font-size:18px}
+  #menu #begin{min-height:clamp(48px,7vh,75px);margin-bottom:4px;font-size:21px}
+  #extra{right:7vw;bottom:2vh;align-items:center}
+  #extra button{padding:8px 0;font-size:14px;gap:8px}
+  #extra #chart{min-width:32vw;max-width:45vw;font-size:13px;padding:8px;gap:4px}
+  #actions button{font-size:15px}
+  .soundings button{width:34px;height:34px}
+}
+@media(max-height:680px) and (orientation:portrait){#home{bottom:13%}#menu{margin-top:16px}#destination{display:none}}
+@media(max-height:340px) and (orientation:landscape){#subtitle{display:none}#home{top:41%}#menu{margin-top:8px}}
+@media(prefers-reduced-motion:no-preference){#menu button{transition:background-color .2s,color .2s}}
+
 </style></head>
 <body>
 <canvas aria-label="Bloomdrift ocean. Use arrow keys or drag to swim."></canvas>
 <main id="home">
-<svg id="mark" viewBox="0 0 78 54" aria-hidden="true"><path d="M1 29Q39 -25 77 29Q39 43 1 29ZM14 30Q39 -19 64 30M29 33Q39 -24 49 33M13 33q-4 9 5 12m6 -11q0 11 8 16m7-16v19m14-19q0 11 -8 16m19-17q4 9-5 12"/></svg>
-<h1>Bloom<i>drift</i></h1>
-<p>Grow your reef. Evolve with Pip.</p><div id="journey"></div><small id="destination"></small>
-<div class="row"><button id="begin" class="primary">Begin dive</button><button id="guide">How to play</button></div>
+<div id="mast">
+<h1>Bloomdrift</h1>
+<div id="subtitle"><span>The Living Reef</span></div>
+</div>
+<nav id="menu" aria-label="Expedition">
+<button id="begin"><svg viewBox="0 0 32 32"><path d="M5 8L16 15L27 8M5 16L16 23L27 16"/><path d="M16 3V9M16 25V30"/></svg><span id="beginLabel">Begin dive</span></button>
+<button id="log"><svg viewBox="0 0 32 32"><path d="M3 6Q10 4 16 9Q22 4 29 6V25Q21 23 16 28Q10 23 3 25ZM16 9V28M7 11L12 12M7 16L12 17M20 12L25 11M20 17L25 16"/></svg>Field journal</button>
+<button id="vault"><svg viewBox="0 0 32 32"><path d="M3 12L10 4H22L29 12L16 29ZM3 12H29M10 4L11 12L16 29L21 12L22 4M11 12L16 4L21 12"/></svg><span id="vaultLabel">Tide Vault</span></button>
+<button id="guide"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M22 9L18 18L10 23L14 14ZM16 3V6M16 26V29M3 16H6M26 16H29"/></svg>How to play</button>
+</nav>
 </main>
-<nav class="row" id="extra"><button id="classic">Classic survival</button><button id="vault">Tide Vault</button><button id="log">Field journal</button></nav>
+<nav id="extra" aria-label="Other modes">
+<button id="classic"><svg viewBox="0 0 32 32"><path d="M2 12Q8 6 14 12T28 12M2 19Q8 13 14 19T28 19M2 26Q8 20 14 26T28 26"/></svg>Classic survival</button>
+<button id="chart" aria-label="Dive chart"><span class="chartHead">Dive chart</span><span id="journey" aria-hidden="true"></span><span id="destination"></span></button>
+</nav>
 <section id="hud" hidden aria-label="Dive status">
 <div id="stats"><b id="zone"></b><div id="health" role="meter" aria-label="Health" aria-valuemin="0"><div id="hp"></div></div>
 <div id="stock"><span title="Pearls"><span class="sr">Pearls </span><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path d="M6 9Q6 6 10 6"/></svg><b id="pearls"></b></span><span title="Plankton"><span class="sr">Plankton </span><svg viewBox="0 0 20 20"><path d="M3 17Q-1 3 17 2Q18 19 3 17L12 8"/></svg><b id="food"></b></span><span title="Genes"><span class="sr">Genes </span><svg viewBox="0 0 20 20"><path d="M5 2C5 10 15 10 15 18M15 2C15 10 5 10 5 18M6 4H14M6 16H14"/></svg><b id="dna"></b></span></div></div>
 <div id="bossbar" hidden><span id="bossname"></span><div><div id="bh"></div></div></div>
 <div id="mission" role="status"><div id="goal"></div><div id="tip"></div><div id="progress" aria-hidden="true"><div id="fill"></div></div></div>
 <div id="toast" hidden role="status"></div>
-<div class="row" id="actions"><button id="reef">Reef<kbd>R</kbd></button><button id="evolve">Evolve<kbd>E</kbd></button><button id="pulse">Pulse<kbd>Space</kbd><span id="cool"></span></button></div></section>
+<div class="row" id="actions"><button id="reef"><svg class="act" aria-hidden="true" viewBox="0 0 28 28"><path d="M5 25Q14 23 23 25M14 23V4M14 18Q5 18 5 10V7M14 14Q23 14 23 6M14 10Q9 10 9 4M14 21Q21 21 24 16M5 13L2 11M22 10L20 6"/></svg>Reef<kbd>R</kbd></button><button id="evolve"><svg class="act" aria-hidden="true" viewBox="0 0 28 28"><path d="M6 3C6 14 22 14 22 25M22 3C22 14 6 14 6 25M7 5H21M9 9H19M9 19H19M7 23H21"/></svg>Evolve<kbd>E</kbd></button><button id="pulse"><svg class="act" aria-hidden="true" viewBox="0 0 28 28"><circle cx="14" cy="14" r="3"/><path d="M8 8A8 8 0 0 0 8 20M20 8A8 8 0 0 1 20 20M5 5A13 13 0 0 0 5 23M23 5A13 13 0 0 1 23 23"/></svg>Pulse<kbd>Space</kbd><span id="cool"></span></button></div></section>
 <div class="row" id="top"><button id="audio" aria-label="Enable audio"></button><button id="pause" hidden aria-label="Pause game"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button></div>
 <dialog id="panel" aria-labelledby="heading"></dialog>
 <noscript>Enable JavaScript to play Bloomdrift.</noscript>
 <script>
 'use strict';
 const garden=new Image();garden.src='data:image/webp;base64,GARDEN_DATA';
-const companions=new Image();companions.src='data:image/webp;base64,COMPANIONS_DATA';
-const deepAtlas=new Image();deepAtlas.src='data:image/webp;base64,HORIZONS_DATA';
-const guardians=new Image();guardians.src='data:image/webp;base64,GUARDIANS_DATA';
+const cover=new Image();cover.src='data:image/webp;base64,COVER_DATA';
+const seas=new Image();seas.src='data:image/webp;base64,SEAS_DATA';
 const sprite=new Image();sprite.src='data:image/webp;base64,ATLAS_DATA';
 const legacy='CLASSIC_DATA';
 /*GAME*/
-</script></body></html>
+</script><!-- FONT_LICENSES -->
+</body></html>

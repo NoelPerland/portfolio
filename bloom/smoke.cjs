@@ -17,7 +17,7 @@ async function boot(browser, width, height, touch = false) {
     assert.equal(response.status(), 200)
     assert.ok((await response.body()).equals(readFileSync(file)), "Server is serving a different game build")
   }
-  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode(), garden.decode(), deepAtlas.decode(), companions.decode()]))
+  await page.evaluate(() => Promise.all([sprite.decode(), cover.decode(), garden.decode(), seas.decode(), document.fonts.ready]))
   await page.locator("#begin").waitFor()
   if (process.env.CAPTURE)
     await page.screenshot({ path: join(process.env.CAPTURE, "home-" + width + ".png") })
@@ -46,6 +46,10 @@ async function gather(page, needed) {
 
 async function desktop(browser) {
   const page = await boot(browser, 1366, 768)
+  await page.click("#chart")
+  await page.getByRole("button",{name:"Aurora shelf"}).click()
+  assert.match(await page.locator(".location").innerText(),/prisms/)
+  await page.keyboard.press("Escape")
   await page.click("#begin")
   await page.keyboard.press("Escape")
   await page.getByRole("button", { name: "Resume", exact: true }).click()
@@ -306,11 +310,33 @@ async function expeditions(browser) {
   console.log("PASS route restore, partial rescue, deterministic draft, journal starter and companion")
 }
 
+async function currentTest(browser) {
+  const page = await boot(browser,390,844,true)
+  await page.tap("#begin")
+  await page.evaluate(() => {
+    soft = true
+    loot = []
+    for (const x of [870, 980, 1090]) drop(point(x,550))
+  })
+  await page.keyboard.down("d")
+  await page.waitForFunction(() => glide.links === 3 && g.vx > 248)
+  await page.keyboard.up("d")
+  await page.tap("#pause")
+  const left = await page.evaluate(() => glide.left)
+  assert.ok(left > 0)
+  assert.deepEqual(await page.evaluate(() => [glide.left,glide.wake.length]),[left,0])
+  await page.getByRole("button",{name:"Resume",exact:true}).tap()
+  await page.waitForFunction(() => !glide.links)
+  await page.close()
+  console.log("PASS glide trigger, movement speed, pause, reduced motion and expiry")
+}
+
 async function main() {
   const browser = await chromium.launch(
     process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
   )
   try {
+    await currentTest(browser)
     await expeditions(browser)
     await desktop(browser)
     await mobile(browser)

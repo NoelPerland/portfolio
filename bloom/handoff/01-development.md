@@ -90,7 +90,7 @@ npm run build
 npm run test:browser
 ```
 
-[build.cjs](../build.cjs) joins relics, routes, detours, vault, horizons, world, controls and ocean in that order. They share one script scope. The shell embeds the Sunbell, garden, guardian, Companions and Horizons WebP atlases and Classic HTML. Rebuild after changing any input. Commit the inputs and [generated file](../../public/bloomdrift.html) together. In a clean checkout, rebuilding followed by `git diff --exit-code -- public/bloomdrift.html` must produce no difference. A successful Next.js build alone can ship stale game code.
+[build.cjs](../build.cjs) defines script order in one shared scope. The shell embeds the Pelagia and garden atlases, the title and six-sea paintings, local font files, licenses and Classic HTML. See [art references](04-art-references.md) for attribution. Rebuild after changing any input. Commit the inputs and [generated file](../../public/bloomdrift.html) together. In a clean checkout, rebuilding followed by `git diff --exit-code -- public/bloomdrift.html` must produce no difference. A successful Next.js build alone can ship stale game code.
 
 ## Protect existing dives
 

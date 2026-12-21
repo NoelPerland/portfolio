@@ -18,6 +18,10 @@ Swim with arrows, WASD or drag. Stingers target enemies automatically. Pulse cle
 
 The first Loom brings a moving shoal. Stay within 87 units for two cumulative seconds during its 11-second visit. It awards 2, 8, 20, 32, 42 or 52 genes by habitat, plus two per higher tide. Catching or missing it leads to a vent. Ignoring either opportunity leaves normal production running.
 
+## Riding a current
+
+Collect three loose pearls in sequence while moving at least 80 world units per second. Travel at least 40 units between qualifying pickups and allow at most 1.65 seconds between them. The third catch eases into a 25% boost that ends after 2.8 seconds. Three marks beside the bell show charge. Reduced motion keeps the marks and hides the wake. Glides reset on habitat change and reload. Test collecting stationary pearl clusters as a negative control.
+
 ## Star trails
 
 A vent starts a 15-second spiral. Enter the five stars in order within 53 units. Each pays a pearl. The final star adds 2, 6, 14, 22, 30 or 38 genes by habitat. Missing a trail leaves production untouched. Evolution ends the trail, reaching the price alone does not. Nova gains ranks at 1, 3 and 8 completed trails across dives. The companion fires a homing bolt for 3, 4 or 5 damage on each volley. Its position uses simulation time. Legacy dives retain the 4, 28 and 84 gene prices and omit Nova until Ember shoals.
@@ -59,7 +63,7 @@ Each guardian pays two opals plus one on the first clear. The first trail per ha
 
 After every mutation, offer two of three side trips. Prioritize unvisited combinations so three full dives can earn the crown. Each activity changes in later rounds. Ray twins can be called together, sealed keys require Pulse, and close Moonball shots score double after the fourth point. Keep the direct trial available and freeze reef production during trips.
 
-Each trip awards a choice of one relic from three, including an unseen relic if possible. Relics trigger on combat, pickups and production. Keep one starter between dives. [Playtest commands](../README.md#automated-playtests) cover a collection run, alternate route and a direct clear. Four seeded first expeditions took 633.8–771.2 simulated seconds. The collector unlocked all twelve relics on dive two and all eighteen stamps on dive three. These are automated results only.
+Each trip awards a choice of one relic from three, including an unseen relic if possible. Relics trigger on combat, pickups and production. Keep one starter between dives. [Playtest commands](../README.md#automated-playtests) cover a collection run, alternate route and a direct clear. Four seeded first expeditions took 627.9–753.5 simulated seconds. The collector unlocked all twelve relics on dive two and all eighteen stamps on dive three. These are automated results only.
 
 ## Verify the loop
 

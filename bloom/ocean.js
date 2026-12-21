@@ -7,14 +7,6 @@ let W,
   cam = point(800, 550),
   dust = [],
   school = []
-const palettes = [
-  ["#affff0", "#12cddd", "#0980b7", "#104180", "#082f6e", "#4bfadd", "#ff8074"],
-  ["#ffc78d", "#c65dcc", "#6334ae", "#231965", "#100d23", "#c989da", "#ff845c"],
-  ["#79fded", "#1376be", "#153a94", "#091950", "#060f23", "#3890c7", "#9797ff"],
-  ["#ffdd8b", "#ec7042", "#ac3359", "#481f50", "#3e1746", "#ffba43", "#f45436"],
-  ["#abffdc", "#18b8b2", "#2644a4", "#132556", "#152b6e", "#8effd9", "#c5a5ff"],
-  ["#fff095", "#f59735", "#ae3257", "#482269", "#261650", "#f89851", "#ed6688"],
-]
 const gradient = (grad, ...colors) => {
   colors.forEach((v, i) => grad.addColorStop(i / (colors.length - 1), v))
   return grad
@@ -77,290 +69,6 @@ function gardenArt(ctx, index, x, y, size) {
   const side = size * 2
   ctx.drawImage(garden, (index % 4) * 384, floor(index / 4) * 384, 384, 384, x - size, y - size, side, side)
 }
-function setSea(id) {
-  zoneId = id
-  const colors = palettes[id],
-    x = W * (W < H ? 0.58 : 0.74)
-  let seed = 127 + id,
-    f = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  layer = document.createElement("canvas")
-  layer.width = canvas.width
-  layer.height = canvas.height
-  const b = layer.getContext("2d")
-  b.scale(D, D)
-  b.lineCap = "round"
-  b.fillStyle = gradient(
-    b.createRadialGradient(x, -0.1 * H, 0, x, 0, max(H * 1.1, W * 0.82)),
-    ...colors.slice(0, 4),
-  )
-  b.fillRect(0, 0, W, H)
-  for (let i = 0; i < 130; i++) {
-    let a = x + (f() - 0.5) * W * 0.73,
-      d = a + (a - x) * 1.6 - H * 0.49
-    path(
-      [
-        [a, 0],
-        [a + f() * 30, 0],
-        [d + f() * 116, H],
-        [d, H],
-      ],
-      gradient(b.createLinearGradient(0, 0, 0, H), "#e0fff90c", "#bdffed00"),
-      0,
-      b,
-    )
-  }
-  for (let i = 0; i < 1250; i++) {
-    let y = f() ** 3 * H * 0.155,
-      u = f() * W
-    oval(
-      u,
-      y,
-      W * f() * 0.047,
-      0.3 + f() * 2,
-      f() < 0.58 ? "#dffffa0c" : "#092e420b",
-      0.06 * cos(u * 0.023),
-      b,
-    )
-  }
-  function fan(x, y, h, a, k, col) {
-    const u = x + h * sin(a),
-      v = y - h * cos(a)
-    b.beginPath()
-    b.moveTo(x, y)
-    b.quadraticCurveTo(x, y - h * 0.51, u, v)
-    b.lineWidth = 0.55 + k * h * 0.025
-    b.strokeStyle = col
-    b.stroke()
-    if (k > 0)
-      for (let side of [-1, 1])
-        fan(u, v, h * (0.58 + 0.29 * f()), 0.82 * a + side * (0.14 + f() * 0.84), k - 1, col)
-    else if (f() < 0.35) oval(u, v, 1, 1, col, 0, b)
-  }
-  function kelp(x, y, h, col) {
-    let u = x
-    for (let j = 0; j < 12; j++) {
-      let v = y - (h * j) / 12,
-        w = x + sin(j * 0.51 + x) * h * 0.09
-      path(
-        [
-          [u, v + h / 12],
-          [w, v],
-        ],
-        col,
-        1.8,
-        b,
-      )
-      oval(w + (j % 2 ? 1 : -1) * h * 0.04, v - h * 0.04, h * 0.019, h * 0.084, col, j % 2 ? 0.62 : -0.62, b)
-      u = w
-    }
-  }
-  // Paint landmarks once per habitat or resize, outside the animation loop.
-  if (id === 3) {
-    for (let i = 0; i < 16; i++) {
-      const u = W * i / 15, v = H * (0.32 + f() * 0.39), w = W / 19
-      path([[u-w,H],[u-w,v],[u,v-w/3],[u+w,v],[u+w,H]],"#58204564",0,b)
-      path([[u-w,v],[u,v+w/3],[u,H],[u-w,H]],"#43154563",0,b)
-      path([[u-w,v],[u,v+w/3],[u+w,v],[u,v-w/3]],"#ffa0597a",0,b)
-      path([[u,v+w/3],[u,v+56],[u-w/3,v+77],[u-w/3,H]],"#ff924866",3,b)
-      haze(u,v,95,"#ff934636",b)
-    }
-  } else if (id === 4) {
-    for (let j = 0; j < 3; j++) {
-      const light = gradient(b.createLinearGradient(0,0,0,H*0.49),"#94fbe800","#80faff33","#ba8cff00")
-      for (let u = -50; u < W; u += 3) {
-        const v = H * (0.24 + j*0.09 + 0.1*sin(6*u/W+j*2) + 0.03*sin(14*u/W))
-        path([[u+48,0],[u,v]],light,2+2*f(),b)
-        path([[u,v],[u+2,v]],j===1?"#9effed47":"#a8bfff45",3,b)
-      }
-    }
-  } else if (id === 5) {
-    const y = H*0.29, radius = min(W,H)*0.145
-    haze(x,y,radius*2.7,"#ffed97aa",b)
-    oval(x,y,radius,radius,"#933064a8",0,b)
-    for (const scale of [1,1.12,1.55]) {
-      b.beginPath()
-      b.arc(x,y,radius*scale,0,tau)
-      b.lineWidth = scale === 1 ? 5 : 1.5
-      b.strokeStyle = "#ffeda688"
-      b.stroke()
-    }
-    for (let i = 0; i < 32; i++) {
-      const a = i*tau/32
-      const ray = (angle,n) => [x+cos(angle)*radius*n,y+sin(angle)*radius*n]
-      path([ray(a-.042,1.15),ray(a,i%4?1.39:1.88),ray(a+.042,1.15)],"#ffe69188",0,b)
-    }
-  }
-  // Distant stone vaults in the rift, black smokers below the light line.
-  if (id === 1) {
-    for (let i = 0; i < 5; i++) {
-      const ax = (i - 0.2) * W * 0.28,
-        ay = H * (0.4 + 0.12 * sin(i * 7)),
-        radius = W * 0.118
-      b.strokeStyle = "#25153966"
-      b.lineWidth = W * 0.052
-      b.beginPath()
-      b.moveTo(ax - radius, H)
-      b.lineTo(ax - radius, ay)
-      b.ellipse(ax, ay, radius, H * 0.18, 0, PI, tau)
-      b.lineTo(ax + radius, H)
-      b.stroke()
-      for (let j = 0; j < 20; j++) {
-        const a = PI + (PI * j) / 20
-        fan(ax + cos(a) * radius, ay + sin(a) * H * 0.18, H * 0.028, sin(i + j), 3, "#2b153966")
-      }
-    }
-  } else if (id === 2) {
-    for (let i = 0; i < 14; i++) {
-      const ax = (W * (i + 0.3)) / 14,
-        ay = H * (0.64 + 0.16 * sin(i * 5)),
-        w = H * (0.014 + 0.021 * f())
-      path(
-        [
-          [ax - w * 3, H],
-          [ax - w, ay],
-          [ax + w, ay],
-          [ax + w * 2, H],
-        ],
-        "#081332aa",
-        0,
-        b,
-      )
-      oval(ax, ay, w, w * 0.24, "#609aff66", 0, b)
-      for (let j = 0; j < 13; j++)
-        haze(ax + sin(j * 0.8) * w, ay - j * w * 0.57, w * (1 + j * 0.16), "#6badee1a", b)
-    }
-  }
-  for (let j = 0; j < 4; j++) {
-    const col = [colors[2] + "75", colors[3] + "9a", colors[4], "#020f1c"][j]
-    for (let i = 0; i < W / 3 + 32; i++) {
-      let a = i * 3 - 45,
-        n = Math.abs(a / W - 0.54) * 2,
-        y =
-          H *
-          (0.88 +
-            j * 0.065 -
-            n ** 2 * (0.53 - j * 0.065) +
-            0.047 * cos(a * 0.013 + j * 3) +
-            0.025 * sin(a * 0.037) +
-            f() * 0.035)
-      let h = min(H, W * 0.95) * (0.012 + f() * 0.038) * (0.6 + n)
-      b.fillStyle = col
-      b.fillRect(a - 5, y, 18, H)
-      oval(a, y, h, h * 0.73, col, 0, b)
-      if (f() < 0.075) fan(a, y, h * (1 + f()), f() * 1.5 - 0.75, 4, col)
-      if (f() < 0.115) kelp(a, y, h * (1 + f() * 3), col)
-      if (j === 2 && f() < 0.048) {
-        haze(a, y - h, 42, colors[5] + "44", b)
-        fan(a, y, h, f() - 0.5, 5, colors[5] + "9b")
-      }
-      if (j === 3 && f() < 0.1) {
-        fan(a, y, h * 0.89, f() - 0.5, 5, colors[6] + "c9")
-      }
-    }
-  }
-  for (let i = 0; i < 180; i++) {
-    let a = f() * W,
-      y = H * (1.15 - (a / W - 0.5) ** 2 * 1.65 - f() * 0.18)
-    if (y > H) continue
-    haze(a, y, 13, colors[5] + "6a", b)
-    oval(a, y, 0.8 + f() * 2, 1.7, colors[5], 0, b)
-  }
-  // Bake sea gardens into the parallax layer, leaving open water in the center.
-  for (let j = 0; j < 2; j++) {
-    b.globalAlpha = j ? 1 : 0.50
-    for (let i = 0; i < 13; i++) {
-      const u = i / 12
-      const size = min(W * 0.32, H * 0.235) * (0.62 + f() * 0.55)
-      const y = H * (0.94 + 0.055 * j - 0.21 * (2 * u - 1) ** 2 + f() * 0.09)
-      b.save()
-      b.translate(u * W, y)
-      b.rotate((0.5 - u) * 0.65 + f() * 0.34 - 0.17)
-      gardenArt(b, 6 + [0, 1, 3, 2, id % 4][(i + 2 * id + j) % 5], 0, 0, size)
-      b.restore()
-    }
-  }
-  b.globalAlpha = 1
-  dust = Array.from({ length: Math.floor(min(430, (W * H) / 3000 + 95)) }, () => [
-    f() * W,
-    f() * H,
-    0.35 + f() ** 4 * 2.7,
-    f() * tau,
-  ])
-  school = Array.from({ length: 53 }, () => [f(), f(), 2 + f() * 10])
-}
-function ocean(title) {
-  const px = title || soft ? 0 : (cam.x - hub.x) * 0.028
-  const py = title || soft ? 0 : (cam.y - hub.y) * 0.028
-  if (title || soft) c.drawImage(layer, 0, 0, W, H)
-  else c.drawImage(layer, -24 - px, -16 - py, W + 48, H + 32)
-  if (zoneId === 2) {
-    for (let i = 0; i < 60; i++) {
-      const a = (W * ((i % 14) + 0.3)) / 14 + sin(t * 0.6 + i) * 8
-      const u = (t * 0.095 + i * 0.373) % 1
-      arc(a, H * (0.64 + 0.16 * sin((i % 14) * 5) - u * 0.3), 1 + 2 * u, "#a4cbfe33", 1)
-    }
-  }
-  for (let [x, y, s] of school) {
-    let a = ((x * W + t * 15) % (W + 180)) - 55,
-      b = H * (0.31 + 0.087 * sin((a / W) * 7 + t * 0.18) + y * 0.14) + 4 * sin(t * 1.5 + x * 18)
-    oval(a, b, s, s * 0.34, "#001c3280")
-    path(
-      [
-        [a - s * 0.66, b],
-        [a - s * 1.6, b - s * 0.56],
-        [a - s * 1.48, b + s * 0.48],
-      ],
-      "#001c3280",
-    )
-  }
-  if (title) {
-    const tall = W <= 620 && W < H
-    c.fillStyle = gradient(
-      tall ? c.createLinearGradient(0, H * 0.25, 0, H * 0.76) : c.createLinearGradient(0, 0, W * 0.78, 0),
-      "#021222" + (tall ? "00" : "dc"),
-      "#042653" + (tall ? "cc" : "ad"),
-      "#031424" + (tall ? "ed" : "00"),
-    )
-  } else c.fillStyle = "#051c443f"
-  c.fillRect(0, 0, W, H)
-  for (let [x, y, s, a] of dust) {
-    c.globalAlpha = 0.43 + 0.31 * sin(a + t)
-    dot(
-      (((x + 16 * sin(t * 0.4 + a) - cam.x * s * 0.09) % W) + W) % W,
-      (((y - t * s * 4 - cam.y * s * 0.09) % H) + H) % H,
-      s,
-      "#bffff0",
-    )
-  }
-  c.globalAlpha = 1
-}
-function medusa(x, y, h, angle, phase = 0) {
-  if (!sprite.naturalWidth) return
-  c.save()
-  c.translate(x, y)
-  c.rotate(angle)
-  const i = floor((t * 0.86 + phase) * 16) % 16
-  c.drawImage(sprite, (i % 4) * 512, floor(i / 4) * 640, 512, 640, -h * 0.4, -h * 0.31, h * 0.8, h)
-  c.restore()
-}
-function titleArt() {
-  const tall = W <= 620 && W < H,
-    h = tall ? min(W * 0.95, H * 0.45) : min(W * 0.47, H * 0.78)
-  const x = W * (tall ? 0.51 : 0.748) + h * 0.017 * sin(t * 0.63),
-    y = H * (tall ? 0.155 : 0.32) + h * 0.021 * cos(t * 1.3)
-  c.globalAlpha = 0.93
-  medusa(x + h * 0.41, y + h * 0.38, h * 0.23, 0.33, 0.2)
-  medusa(x - h * 0.4, y - h * 0.09, h * 0.16, -0.33, 0.6)
-  c.globalAlpha = 1
-  haze(x, y, h * 0.41, "#ffa4b739")
-  medusa(x, y, h, 0.22 + sin(t * 0.7) * 0.09)
-  for (let i = 0; i < 18; i++) {
-    let u = x + sin(i * 37 + t * 0.3) * h * 0.38,
-      v = y + h * (0.76 - ((i * 0.19 + t * 0.04) % 1))
-    arc(u, v, 1 + (i % 5), "#dcfff660", 0.8)
-    arc(u, v, 1 + (i % 5), "#ffffffaa", 1, 5, 3.8)
-  }
-}
 function ray(p, size, col) {
   c.save()
   c.translate(p.x, p.y)
@@ -396,12 +104,7 @@ function predator(e) {
   c.save()
   c.translate(e.x, e.y)
   c.rotate(e.angle)
-  const size = s * [3.58,4.1,3.58,3,3.65,3.2][id]
-  const atlas = id >= 3 ? deepAtlas : guardians
-  if (atlas.naturalWidth) {
-    let frame = floor((t * 13 + id * 3) % 12)
-    c.drawImage(atlas, 320 * frame, 320 * (id % 3), 320, 320, -size / 2, -size / 2, size, size)
-  } else dot(0, 0, s, "#ff8360")
+  drawHunter(id,s,c,t)
   if (e.flash > 0) arc(0, 0, s * 1.12, "#ffead9aa", 2.2)
   c.restore()
   if (
@@ -592,6 +295,22 @@ function objective() {
     ray(g.ray, 46, "#96fbea")
   }
 }
+// Bake nacre and soft edge light once, even with a full screen of drops.
+const boundaryInk = "#a4f6db70"
+const pearlArt = (() => {
+  const tile = document.createElement("canvas")
+  tile.width = tile.height = 96
+  const b = tile.getContext("2d")
+  haze(48,48,48,"#ffcf6a94",b)
+  oval(48,48,17.5,17.5,"#5a3c22",0,b)
+  const light = gradient(b.createRadialGradient(42,40,1,48,48,17),
+    "#fffff2","#ffecbd","#e6ac54","#bf743d","#fff3b5")
+  oval(48,48,16,16,light,0,b)
+  oval(42,40,5,3,"#fffff6",-0.6,b)
+  oval(57,54,4,1.5,"#ffe5a7",-.8,b)
+  return tile
+})()
+
 function drawScene(dt) {
   const { x, y } = g,
     move = 1 - Math.exp(-dt * 9)
@@ -602,18 +321,23 @@ function drawScene(dt) {
   c.scale(zoom, zoom)
   c.translate(-cam.x, -cam.y)
   shake = max(0, shake - 22 * dt)
-  c.strokeStyle = "#a4f6db70"
+  c.strokeStyle = boundaryInk
   c.lineWidth = 3
   c.beginPath()
+  c.setLineDash([12,16])
   c.roundRect(25, 35, 1550, 1030, 28)
   c.stroke()
+  c.setLineDash([])
+  drawGlide()
+  if (g.boss) c.globalAlpha = 0.53
   for (let p of loot) {
     if (Math.abs(p.x - cam.x) * zoom > W * 0.55 || Math.abs(p.y - cam.y) * zoom > H * 0.55) continue
     let v = p.y + 3 * sin(p.phase + 2 * t)
-    haze(p.x, v, 23, "#ffb24299")
-    dot(p.x, v, p.n > 1 ? 14 : 11, "#693a38")
-    gardenArt(c, 10, p.x, v, p.n > 1 ? 27 : 21)
+    const d = p.n > 1 ? 61 : 46
+    c.drawImage(pearlArt,p.x-d/2,v-d/2,d,d)
+    if (p.n > 1) arc(p.x,v,13,"#ffdda0ad",1.3,-1.3+tau,-1.8)
   }
+  c.globalAlpha = 1
   if (g.detour) drawDetour()
   else {
     network()
@@ -653,12 +377,7 @@ function drawScene(dt) {
       const spark = polar(g, (g.detour?.clock ?? g.clock) * 2.45 - j * 0.125, 80)
       dot(spark.x, spark.y, 4 - j * 0.7, "#ffec9990")
     }
-    if (profile.buddy && companions.naturalWidth)
-      buddySprite(c,profile.buddy,buddy.x,buddy.y,58,floor(t*10)%8)
-    else {
-      gardenArt(c, 11, buddy.x, buddy.y, size)
-      for (const sign of [-1,1]) dot(buddy.x + sign * 3.2, buddy.y, 1.65, "#311737")
-    }
+    drawFamiliar(c,profile.buddy,buddy.x,buddy.y,profile.buddy ? 54 : size, t*0.78)
   }
   if (g.shield > 0) {
     dot(x, y, 40, "#b7fff319")
@@ -676,7 +395,7 @@ function drawScene(dt) {
     for (let i = 0; i < 6; i++) arc(x, y, 33, "#f8ce90", 3, (i * PI) / 3 + 0.49 + t, (i * PI) / 3 + t)
   if (has(1) || has(6)) for (let i of [-1, 1]) oval(x + i * 24, y + 12, 6, 19, "#9bfff2aa", i * 0.43)
   haze(x, y, 58, "#ffb1cb55")
-  medusa(x, y, 91 + g.traits.length * 6, clamp(g.vx / 410, -0.62, 0.62))
+  medusa(x, y, 116 + g.traits.length * 5, clamp(g.vx / 410, -0.62, 0.62))
   if (profile.routes.every(mask => mask === 7)) {
     c.save()
     c.translate(x,y-33-g.traits.length*1.6)
@@ -706,12 +425,13 @@ function drawScene(dt) {
   c.globalAlpha = 1
   motes = motes.filter((m) => m.life > 0)
   const goal = target()
-  if (goal && dist(g, goal) > 96) {
+  if (goal && dist(g, goal) > (evolved() ? 96 : 146)) {
     let a = atan2(goal.y - y, goal.x - x),
       q = polar(g, a, min(117, (H * 0.19) / zoom, (W * 0.26) / zoom))
     c.save()
     c.translate(q.x, q.y)
     c.rotate(a)
+    path([[19,0],[-13,-16],[-8,0],[-13,16]],"#061a23c4")
     path(
       [
         [14, 0],
@@ -772,7 +492,7 @@ function frame(ms) {
   requestAnimationFrame(frame)
 }
 addEventListener("resize", resize)
-garden.addEventListener("load", () => setSea(zoneId))
+for (const plate of [cover,seas]) plate.addEventListener("load", () => setSea(zoneId))
 resize()
 soundIcon()
 home()
