@@ -337,6 +337,7 @@ function run(resume = false, tide = 0, lineage = 0) {
     if (g.shoal && !["x", "y", "angle", "time", "held"].every((k) => Number.isFinite(g.shoal[k])))
       g.shoal = null
     if (g.boss?.ward && !g.boss.ward.kind) g.boss.ward.kind = "seal"
+    initRelics(true)
     clearTransient()
     g.shield = 3
     g.vx = g.vy = 0
@@ -355,12 +356,13 @@ function run(resume = false, tide = 0, lineage = 0) {
       crafted: 0,
       deaths: 0,
     }
+    initRelics(false)
     startStage()
   }
   cam.x = g.x
   cam.y = g.y
   setSea(g.stage)
-  resumePlay()
+  resumeRoute()
   if (!canSave) notify("Storage unavailable. Progress lasts this session.")
 }
 const evolved = () => g.traits.length > g.stage
@@ -369,7 +371,7 @@ const food = () => production(0).reduce((a, b) => a + b.stock, 0)
 const shoalYield = () => [2, 8, 20, 32, 42, 52][g.stage] + g.tide * 2
 // A vent draws a five-star spiral leading back into the reef.
 const starRank = () => profile.stars >= 8 ? 3 : profile.stars >= 3 ? 2 : profile.stars >= 1 ? 1 : 0
-const starPosition = () => polar(g, g.clock * 2.45, 80)
+const starPosition = () => polar(g, (g.detour?.clock ?? g.clock) * 2.45, 80)
 const trailYield = () => [2, 6, 14, 22, 30, 38][g.stage]
 function trailPoint(step) {
   const turn = (g.tide + g.stage) % 2 ? -1 : 1
@@ -388,6 +390,7 @@ function swimTrail(dt) {
   const star = trailPoint(trail.step)
   if (dist(g, star) > 53) return
   g.pearls++
+  relicEvent("star")
   wave(star, 64, "#ffe672")
   burst(star, "#fff3ad", 8)
   tone([392, 494, 587, 784, 988][trail.step], 0.34)
@@ -469,6 +472,7 @@ function produce(dt) {
       packets.push({ a: spawnAt(n.source), b: p, u: 0 })
       g.genes++
       g.crafted++
+      relicEvent("gene")
       if (!evolved() && g.genes === cost()) {
         notify("Mutation ready. Open Evolve.")
         tone(523, 0.5)
@@ -533,6 +537,13 @@ function sting(p, enemy, power, color, spread = 0) {
 function pulse() {
   if (mode !== "play" || g.cd > 0) return
   let rad = has(4) ? 245 : 166
+  if (g.detour) {
+    g.cd = 0.8
+    wave(g,120,"#a4fff9")
+    tone(490,0.22,0.14,780)
+    detourPulse()
+    return
+  }
   g.cd = pulseDelay()
   if (has(11)) heal(9)
   if (has(13)) {
@@ -596,6 +607,7 @@ function pulse() {
           drop(p, 5)
         } else g.cd = min(g.cd, 0.95)
       }
+  relicEvent("pulse")
 }
 function hit(e, n) {
   if (e.hp <= 0 || e.ward) return
@@ -629,6 +641,7 @@ function hit(e, n) {
   wave(e, e.size * 2, "#ff9b83")
   if (e.boss) return
   g.kills++
+  relicEvent("kill",e)
   drop(e, e.type === 2 ? 3 : 1)
   if (has(5)) heal(4)
   tone(117, 0.16, 0.085, 60, "triangle")
@@ -638,6 +651,7 @@ function hurt(n) {
   if (g.boss) g.boss.untouched = false
   g.hp = max(0, g.hp - n * (has(11) ? 0.75 : 1) * (1 - 0.05 * profile.ranks[5]))
   g.shield = 1.1
+  relicEvent("hurt")
   rest = 4
   shake = soft ? 0 : 7
   freeze = soft ? 0 : 0.05
@@ -674,6 +688,7 @@ function breakShield(e) {
   heal(8)
   tone(653, 0.5)
   e.ward = null
+  relicEvent("break")
   e.fire = 1.6
   e.charge = 3.6
   notify("Shield down. Strike now!")
@@ -807,7 +822,7 @@ function tick(dt) {
     freeze -= dt
     return
   }
-  g.clock += dt
+  if (!g.detour) g.clock += dt
   g.total += dt
   g.cd = max(0, g.cd - dt)
   g.shield -= dt
@@ -844,6 +859,8 @@ function tick(dt) {
   g.y += g.vy * dt
   box(g)
   if (keys.has(" ")) pulse()
+  if (mode !== "play") return
+  if (g.detour) return detourTick(dt)
   if (!g.boss && rest <= 0) heal(dt * 0.92)
   if (has(2)) heal(dt * 1.25)
   if (has(14)) heal(dt * 3)
@@ -853,6 +870,7 @@ function tick(dt) {
       Object.assign(p, polar(p, atan2(g.y - p.y, g.x - p.x), min(d, 410 * dt)))
     if (d < 26) {
       g.pearls += p.n
+      relicEvent("pearl")
       p.gone = true
       burst(p, "#ffdf95", 8, 65)
       tone([523, 659, 784, 988, 1046][g.pearls % 5], 0.26, 0.105)

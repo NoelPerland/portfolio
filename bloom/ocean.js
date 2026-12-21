@@ -614,8 +614,11 @@ function drawScene(dt) {
     dot(p.x, v, p.n > 1 ? 14 : 11, "#693a38")
     gardenArt(c, 10, p.x, v, p.n > 1 ? 27 : 21)
   }
-  network()
-  objective()
+  if (g.detour) drawDetour()
+  else {
+    network()
+    objective()
+  }
   for (let p of enemies) predator(p)
   if (g.boss) predator(g.boss)
   for (let b of bolts) {
@@ -643,15 +646,19 @@ function drawScene(dt) {
       let p = polar(g, t * 1.7 + PI * i, 63)
       medusa(p.x, p.y, 46, 0, 0.4)
     }
-  if (g.sunbell && starRank()) {
+  if (g.sunbell && (starRank() || profile.buddy)) {
     const buddy = starPosition()
     const size = 25 + starRank() * 4
     for (let j = 1; j <= 4; j++) {
-      const spark = polar(g, g.clock * 2.45 - j * 0.125, 80)
+      const spark = polar(g, (g.detour?.clock ?? g.clock) * 2.45 - j * 0.125, 80)
       dot(spark.x, spark.y, 4 - j * 0.7, "#ffec9990")
     }
-    gardenArt(c, 11, buddy.x, buddy.y, size)
-    for (const sign of [-1,1]) dot(buddy.x + sign * 3.2, buddy.y, 1.65, "#311737")
+    if (profile.buddy && companions.naturalWidth)
+      buddySprite(c,profile.buddy,buddy.x,buddy.y,58,floor(t*10)%8)
+    else {
+      gardenArt(c, 11, buddy.x, buddy.y, size)
+      for (const sign of [-1,1]) dot(buddy.x + sign * 3.2, buddy.y, 1.65, "#311737")
+    }
   }
   if (g.shield > 0) {
     dot(x, y, 40, "#b7fff319")
@@ -670,6 +677,16 @@ function drawScene(dt) {
   if (has(1) || has(6)) for (let i of [-1, 1]) oval(x + i * 24, y + 12, 6, 19, "#9bfff2aa", i * 0.43)
   haze(x, y, 58, "#ffb1cb55")
   medusa(x, y, 91 + g.traits.length * 6, clamp(g.vx / 410, -0.62, 0.62))
+  if (profile.routes.every(mask => mask === 7)) {
+    c.save()
+    c.translate(x,y-33-g.traits.length*1.6)
+    c.rotate(clamp(g.vx/410,-0.5,0.5))
+    path([[-18,-14],[-8,-7],[0,-21],[8,-7],[18,-14],[14,2],[-14,2]],"#ffce55")
+    path([[-14,1],[14,1]],"#f68c46",4)
+    for (const i of [-1,0,1]) dot(i*17,i ? -14 : -21,3,"#fff4a8")
+    dot(0,-6,4,"#e85777")
+    c.restore()
+  }
   for (let a of rings) {
     a.life -= dt
     if (a.life <= 0) continue
@@ -719,7 +736,7 @@ function sonar(goal) {
   arc(0, 0, 55, "#b3ecf054", 1)
   arc(0, 0, 27, "#b3ecf027", 1)
   const mark = (p, r, col) => dot((p.x - hub.x) * k, (p.y - hub.y) * k, r, col)
-  g.nodes.forEach((n, i) => mark(spawnAt(i), 1.8, "#77f8ca"))
+  if (!g.detour) g.nodes.forEach((n, i) => mark(spawnAt(i), 1.8, "#77f8ca"))
   for (let p of enemies) mark(p, 1.9, "#fe846f")
   if (g.boss) mark(g.boss, 4, "#ff726d")
   if (goal) arc((goal.x - hub.x) * k, (goal.y - hub.y) * k, 4 + sin(t * 3), "#ffdf95", 1.5)

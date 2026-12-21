@@ -55,8 +55,14 @@ Each guardian pays two opals plus one on the first clear. The first trail per ha
 
 [Mindustry](https://github.com/Anuken/Mindustry/blob/master/core/src/mindustry/content/SerpuloTechTree.java#L38-L43) informed the boss-gated unlocks. [Factorio](https://factorio.com/blog/post/fff-376) inspired rewards tied to actions. [Hades](https://www.supergiantgames.com/blog/hades-welcome-to-hell-update-patch-notes/) inspired extra rewards for clearing with different builds. The [AI playtesting study](https://arxiv.org/abs/2107.11965) motivated testing several player strategies.
 
+## Expedition route
+
+After every mutation, offer two of three side trips. Prioritize unvisited combinations so three full dives can earn the crown. Each activity changes in later rounds. Ray twins can be called together, sealed keys require Pulse, and close Moonball shots score double after the fourth point. Keep the direct trial available and freeze reef production during trips.
+
+Each trip awards a choice of one relic from three, including an unseen relic if possible. Relics trigger on combat, pickups and production. Keep one starter between dives. [Playtest commands](../README.md#automated-playtests) cover a collection run, alternate route and a direct clear. Four seeded first expeditions took 633.8–771.2 simulated seconds. The collector unlocked all twelve relics on dive two and all eighteen stamps on dive three. These are automated results only.
+
 ## Verify the loop
 
 Run `node bloom/playtest.cjs 000growrepeat` for two consecutive dives with painting enabled. The digits select one mutation per habitat. Compare `112` with `112grow` to isolate the effect of upgrades under the same seed. The [full matrix](../README.md#automated-playtests) samples 27 forms covering all opening and closing trios. The fast option skips canvas painting. Always pair it with a rendered run.
 
-Record time to first purchase, first mutation, each guardian and the final clear. Compare deaths, unused pearls, shoal catches, vent captures, rescues and shield types. In the release matrix, all 27 seeded builds cleared in 377.9 to 494.2 simulated seconds, with a median of 410.5 seconds. First mutation ranged from 15.3 to 19.8 seconds with a median of 17.7. The agent can read exact positions and cooldowns. Treat those times as regression evidence. A human playtest is still needed to judge whether a new player understands the compass, recognizes a stalled Loom and enjoys the difficulty.
+Record time to first purchase, first mutation, each guardian and the final clear. Compare deaths, unused pearls, shoal catches, vent captures, rescues and shield types. In the previous direct-route matrix, all 27 seeded builds cleared in 377.9 to 494.2 simulated seconds, with a median of 410.5 seconds. First mutation ranged from 15.3 to 19.8 seconds with a median of 17.7. The agent can read exact positions and cooldowns. Treat those times as regression evidence. A human playtest is still needed to judge whether a new player understands the compass, recognizes a stalled Loom and enjoys the difficulty.

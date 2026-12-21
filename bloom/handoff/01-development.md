@@ -90,7 +90,7 @@ npm run build
 npm run test:browser
 ```
 
-[build.cjs](../build.cjs) joins vault, horizons, world, controls and ocean in that order. They share one script scope. The shell embeds the Sunbell, garden, guardian and Horizons WebP atlases and Classic HTML. Rebuild after changing any input. Commit the inputs and [generated file](../../public/bloomdrift.html) together. In a clean checkout, rebuilding followed by `git diff --exit-code -- public/bloomdrift.html` must produce no difference. A successful Next.js build alone can ship stale game code.
+[build.cjs](../build.cjs) joins relics, routes, detours, vault, horizons, world, controls and ocean in that order. They share one script scope. The shell embeds the Sunbell, garden, guardian, Companions and Horizons WebP atlases and Classic HTML. Rebuild after changing any input. Commit the inputs and [generated file](../../public/bloomdrift.html) together. In a clean checkout, rebuilding followed by `git diff --exit-code -- public/bloomdrift.html` must produce no difference. A successful Next.js build alone can ship stale game code.
 
 ## Protect existing dives
 
@@ -99,6 +99,8 @@ New dives set `sunbell` to true. A missing flag retains legacy thresholds and di
 The campaign key is `bloom:reef:1`. Classic uses `bloomdrift1` inside a same-origin frame. Keep the two save formats independent. Persistent state includes the profile, current dive, choices, reef and boss. Ordinary foes, projectiles and loose pearls are transient. Test a reload during a trial and a shield phase.
 
 Treat persisted numbers as external input. Validate them in `validDive()` and `validNodes()`. Migrate old saves before changing trait IDs, node kinds or controller state. A Loom points to an array index. Recycling a Filter must relink affected Looms and adjust every shifted index. Test removing the first of two Filters. Never let a stale tab overwrite a newer save. Check malformed JSON, blocked storage and two competing tabs before changing persistence.
+
+Routes have three checkpoints. Save the mutation with route set to chart. Save the active activity as away with its own clock, round, mask and coordinates. Award the stamp and set draft together. The offer is deterministic so reloading cannot reroll it. Save the chosen relic when returning to the trial. Keep old saves without a route playable and discard malformed optional activity state. Keep relic IDs stable.
 
 ## Trace a dive across versions
 

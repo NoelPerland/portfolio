@@ -10,14 +10,14 @@ const errors = []
 
 async function boot(browser, width, height, touch = false) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
-  page.on("pageerror", (e) => errors.push(e.message))
+  page.on("pageerror", (e) => errors.push(e.stack || e.message))
   page.setDefaultTimeout(6000)
   const response = await page.goto(url, { timeout: 30000 })
   if (url.startsWith("http")) {
     assert.equal(response.status(), 200)
     assert.ok((await response.body()).equals(readFileSync(file)), "Server is serving a different game build")
   }
-  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode(), garden.decode(), deepAtlas.decode()]))
+  await page.evaluate(() => Promise.all([sprite.decode(), guardians.decode(), garden.decode(), deepAtlas.decode(), companions.decode()]))
   await page.locator("#begin").waitFor()
   if (process.env.CAPTURE)
     await page.screenshot({ path: join(process.env.CAPTURE, "home-" + width + ".png") })
@@ -101,6 +101,7 @@ async function desktop(browser) {
   await page.waitForFunction(() => g.genes >= cost() && target() === null, null, { timeout: 40000 })
   await page.keyboard.press("e")
   await page.locator("dialog .pick").filter({ hasText: "Nettle" }).click()
+  await page.getByText("Go straight to trial").click()
   await page.waitForFunction(() => document.querySelector("#goal").textContent.includes("rings"))
   await page.reload({ timeout: 30000 })
   await page.getByRole("button", { name: "Continue dive" }).click()
@@ -237,11 +238,80 @@ async function horizons(browser) {
   console.log("PASS opal rewards, ranks, refunds and six late trial / shield restores")
 }
 
+async function expeditions(browser) {
+  const page = await boot(browser,360,640,true)
+  const tap = name => page.getByRole("button",{name}).tap()
+  const resume = async () => {
+    await page.reload({timeout:30000})
+    await tap("Continue dive")
+  }
+  const capture = async name => {
+    if (process.env.CAPTURE) await page.screenshot({path:join(process.env.CAPTURE,name+".png")})
+  }
+  await page.tap("#begin")
+  await page.evaluate(() => { g.genes = cost() })
+  await page.tap("#evolve")
+  await tap(/Nettle/)
+  await resume()
+  await capture("routes")
+  await tap(/Ray nursery/)
+  await page.evaluate(() => { g.detour.mask = 3; g.detour.round = 2; save() })
+  await resume()
+  assert.deepEqual(await page.evaluate(() => [g.detour.mask,g.detour.round,loot.length]),[3,2,0])
+  await capture("nursery")
+  await page.tap("#pause")
+  await tap("Leave side trip")
+  await tap("Keep exploring")
+  await page.evaluate(() => {
+    g.detour.mask = 15
+    g.detour.round = 4
+    Object.assign(g,detourTarget())
+  })
+  await page.getByText("Choose a relic").waitFor()
+  const offer = await page.locator("dialog .pick").allTextContents()
+  await resume()
+  assert.deepEqual(await page.locator("dialog .pick").allTextContents(),offer)
+  await capture("draft")
+  await page.locator("dialog .pick").first().tap()
+  await resume()
+  assert.deepEqual(await page.evaluate(() => [g.trips,g.relics.length,profile.relics.length,explored(),g.route]),[1,1,1,1,null])
+  await page.tap("#pause")
+  await tap("Field journal")
+  await capture("book")
+  await tap(/Relics ·/)
+  await page.locator("dialog .pick").first().tap()
+  await tap("Back")
+  await tap("Companions")
+  await capture("crew")
+  await page.evaluate(() => {
+    profile.routes.fill(7)
+    profile.buddy = 2
+    save()
+  })
+  await resume()
+  await capture("crown")
+  assert.equal(await page.evaluate(() => profile.buddy),2)
+  await page.evaluate(() => {
+    pause()
+    const file = JSON.parse(localStorage.getItem(storageKey))
+    file.saved.route = "away"
+    file.saved.detour = {kind:-1}
+    localStorage.setItem(storageKey,JSON.stringify(file))
+  })
+  await resume()
+  assert.equal(await page.evaluate(() => g.detour),null)
+  await page.evaluate(() => run(false))
+  assert.ok(await page.evaluate(() => g.relics.length === 1 && g.relics[0] === profile.starter))
+  await page.close()
+  console.log("PASS route restore, partial rescue, deterministic draft, journal starter and companion")
+}
+
 async function main() {
   const browser = await chromium.launch(
     process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
   )
   try {
+    await expeditions(browser)
     await desktop(browser)
     await mobile(browser)
     await savedDive(browser)

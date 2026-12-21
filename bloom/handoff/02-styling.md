@@ -34,6 +34,7 @@ At 360 × 640, open Living reef with a full network. The sticky action row must 
 | Editable scene | Generator | Runtime layout |
 | --- | --- | --- |
 | [Sunbell.blend](../blender/Sunbell.blend) | [sunbell.py](../sunbell.py) and [pack.cjs](../pack.cjs) | Pip uses 16 frames of 512 × 640 in a 4 × 4 grid. The second camera renders a 4 × 3 atlas of 384 px cells for buildings, coral, pearls and stars. |
+| [Companions.blend](../blender/Companions.blend) | [companions.py](../companions.py) and [pack-companions.cjs](../pack-companions.cjs) | Mango, Mint and Plum use eight 160 px frames each at 10 fps. Journal portraits share the atlas. |
 | [Horizons.blend](../blender/Horizons.blend) | [horizons.py](../horizons.py) and [pack-horizons.cjs](../pack-horizons.cjs) | Sandclaw, Aurora and Solar Regent use three rows of twelve 320 px cells. Keep basalt, auroras and eclipse rings on the cached sea layer. |
 | [Guardians.blend](../blender/Guardians.blend) | [guardians.py](../guardians.py) | One row per guardian, 12 frames per row at 320 × 320. |
 

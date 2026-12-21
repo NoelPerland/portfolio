@@ -18,6 +18,8 @@ const feats = [
   ["High water", "Clear a Higher Tide"],
 ]
 function loadVault(data) {
+  loadRelics(data)
+  loadRoutes(data)
   const count = v => Number.isSafeInteger(v) && v >= 0 ? v : 0
   profile.opals = Number.isSafeInteger(data.opals) ? count(data.opals) : profile.seen.length * 3
   profile.ranks = gifts.map((gift,i) => {
@@ -70,6 +72,7 @@ function rewardGuardian() {
     if (!profile.voyages.includes(form)) profile.voyages.push(form)
     if (profile.voyages.length >= 3) earnBadge(6)
     if (g.tide) earnBadge(7)
+    if (g.trips === 6) profile.expeditionBest = profile.expeditionBest ? Math.min(profile.expeditionBest,g.total) : g.total
     profile.fullBest = profile.fullBest ? Math.min(profile.fullBest,g.total) : g.total
   }
   return profile.opals - before

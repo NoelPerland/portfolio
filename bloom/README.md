@@ -22,9 +22,17 @@ Spend opals in the Tide Vault from home, pause or a checkpoint. Guardians, star 
 
 Use Escape or P to pause. The pause screen includes reduced motion. Sound starts muted. The Field journal tracks unlocks and offers a fresh dive. Classic survival uses the original save key. The campaign stores milestones, mutations, inventory, structures and boss progress separately. Reloading refreshes ordinary enemies, loose pearls and projectiles. Another tab changing the save disables writes from a stale session.
 
+## Side trips and companions
+
+After each mutation, choose one of two activities or go straight to the trial. Unvisited activities come first. Pulse beside manta pups and escort the whole school to its nest. Open a clam and catch its crystal keys, using Pulse on gold ones. In Moonball, follow the moon and Pulse inside the smaller ring for power shots. Pause to leave a trip without a relic. The reef pauses while you explore.
+
+Completing a trip offers three relics. One offer is always new while discoveries remain. Keep your picks until the end of the dive. Equip one discovery in Field journal → Relics for future dives. A full expedition includes all six side trips and has its own best time.
+
+Try all three activities to unlock Mango, visit every habitat on side trips for Mint, and collect all twelve relics for Plum. Choose a companion in Field journal. Finish all eighteen activity and habitat combinations for Pip’s coral crown.
+
 ## Source and build
 
-The game uses Canvas 2D and Web Audio. Run `node bloom/build.cjs` from the directory containing bloom and public. The builder assembles shell.html, vault.js, horizons.js, world.js, controls.js, ocean.js, four WebP atlases and classic.html. Treat public/bloomdrift.html as generated. No runtime packages or API keys are needed.
+The game uses Canvas 2D and Web Audio. Run `node bloom/build.cjs` from the directory containing bloom and public. The builder assembles shell.html, relics.js, routes.js, detours.js, vault.js, horizons.js, world.js, controls.js, ocean.js, five WebP atlases and classic.html. Treat public/bloomdrift.html as generated. No runtime packages or API keys are needed.
 
 [Sunbell.blend](blender/Sunbell.blend) contains the animated jellyfish, six reef buildings, coral gardens, pearl and star. The original Medusa scene is archived. From the repository root with Blender 4.5 on PATH and sharp available in node_modules, render to a fresh directory outside the checkout. The generator reconstructs the scene. Export manual edits separately before regenerating.
 
@@ -33,6 +41,8 @@ blender -b --factory-startup --python-exit-code 1 -P bloom/sunbell.py -- ../sunb
 node bloom/pack.cjs ../sunbell-frames
 blender -b --factory-startup --python-exit-code 1 -P bloom/horizons.py -- ../horizon-frames
 node bloom/pack-horizons.cjs ../horizon-frames
+blender -b --factory-startup --python-exit-code 1 -P bloom/companions.py -- ../companion-frames
+node bloom/pack-companions.cjs ../companion-frames
 node bloom/build.cjs
 ```
 
@@ -43,6 +53,8 @@ Copy the generated Sunbell.blend to bloom/blender when updating the source scene
 Run `npm run test:bloom` for the local smoke test. To verify the deployed copy, run `npm run test:bloom -- https://noelperland.vercel.app/bloomdrift.html` from the matching revision. See the [seeded campaign baseline](tests/campaign.csv) for 27 sampled mutation combinations.
 
 Install Chrome and playwright-core. In the portfolio checkout use Node 24 and `npm ci`. In the standalone source archive use `npm install --no-save playwright-core`. Run `node bloom/playtest.cjs 000grow` to play one seeded campaign in headless Chrome. Use six digits to choose mutations in order from 0 to 2. Three digits repeat for the last three habitats. Add grow for automatic structure upgrades, fast to skip expensive canvas painting, spend to exercise auto-trade and rapid fire, repeat to test the first higher tide, or cycle for all three currents. The player reads simulation state and dispatches input with a simulated frame clock. The harness asserts objectives, chosen mutations, victory, zero page errors and reef inheritance.
+
+Run `node bloom/playtest.cjs 000growfastexplorecollectcycle 112growfastexplorealt 222growfastexplore 021growfast 120growexplore` to test both route choices, all 18 stamps, all 12 relic discoveries, three Higher Tides, a direct dive and one fully rendered expedition.
 
 For the 27-build matrix, run this PowerShell command from the source root.
 

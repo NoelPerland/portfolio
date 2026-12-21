@@ -43,7 +43,7 @@ const { join } = require("path")
         })
         const records = []
         const check = require("node:assert/strict")
-        for (let i = 0; i < 360; i++) {
+        for (let i = 0; i < 600; i++) {
           const data = await p.evaluate(({scenario,picks}) => {
             const record = (event) => ({
               event,
@@ -53,6 +53,10 @@ const { join } = require("path")
               trial: g.trial,
               pearls: g.pearls,
               genes: g.genes,
+              locations: explored(),
+              discovered: profile.relics.length,
+              trips: g.trips || 0,
+              relics: g.relics,
               trails: g.trails || 0,
               rank: starRank(),
               traits: g.traits,
@@ -81,8 +85,23 @@ const { join } = require("path")
               if (mode === "menu") {
                 const result = record($("heading").textContent)
                 if (profile.wins > g.tide) return result
-                panel.querySelector("button").click()
+                if (g.route === "chart") {
+                  if (!scenario.includes("explore")) panel.querySelector(".row button").click()
+                  else panel.querySelectorAll(".sideTrip")[scenario.includes("alt") ? 1 : 0].click()
+                } else if (g.route === "draft") {
+                  const picks = panel.querySelectorAll(".pick")
+                  const fresh = [...picks].find(el => el.querySelector("b").textContent === "New")
+                  const selection = scenario.includes("collect") && fresh ? fresh : picks[g.stage % picks.length]
+                  selection.click()
+                } else panel.querySelector("button").click()
                 return result
+              }
+              if (g.detour) {
+                const aim = target()
+                for (const [k,v] of [["a",g.x-aim.x],["d",aim.x-g.x],["w",g.y-aim.y],["s",aim.y-g.y]]) key(k,v>12)
+                if (g.cd <= 0 && detourReady()) $("pulse").click()
+                for (let f=0; f<3 && mode==="play"; f++) nextFrame((simms += 50))
+                continue
               }
               if (g.nodes.length === 0 && g.pearls >= 6) {
                 buy("Filter")
@@ -218,6 +237,13 @@ const { join } = require("path")
         )
         check.deepEqual([...new Set(records.at(-1).shields)], ["seal", "counter", "beam", "clamps", "spark", "eclipse"])
         check.equal(records.at(-1).rescues, 2)
+        const trips = scenario.includes("explore") ? 6 : 0
+        check.equal(records.at(-1).trips, trips)
+        if (trips && !scenario.includes("alt"))
+          check.equal(records.at(-1).locations, Math.min(18, trips * (tide + 1)))
+        if (scenario.includes("collect"))
+          check.equal(records.at(-1).discovered, Math.min(12, trips * (tide + 1)))
+        check.equal(new Set(records.at(-1).relics).size, trips)
         const before = records.at(-1).nodes
         await p.getByText("Higher tide", { exact: true }).click()
         await p.locator("dialog .pick").first().click()

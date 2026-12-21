@@ -16,7 +16,7 @@ function menu(title, desc, close, choices = [], buttons = []) {
   dismiss = close
   if (!panel.open) focusBefore = document.activeElement
   panel.innerHTML = '<h2 id="heading" tabindex="-1">' + title + "</h2><p>" + desc + "</p>"
-  panel.classList.toggle("reef", ["Living reef","Tide Vault","Milestones","Field journal"].includes(title))
+  panel.classList.toggle("reef", ["Living reef","Tide Vault","Milestones","Field journal","Relic collection","Companions"].includes(title))
   panel.append(...choices)
   const row = document.createElement("div")
   row.className = "row"
@@ -83,7 +83,7 @@ $("audio").onclick = () => {
 function guide(back) {
   menu(
     "How to play",
-    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Collect the five stars in order for pearls and bonus genes. Your first trail hatches Nova, a companion who fires alongside you. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. Follow the gold compass to your trial. Pulse clears enemy shots and shields you briefly. Defeat six guardians. Spend opals in the Tide Vault for permanent upgrades. You can refund them anytime.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
+    "<strong>Swim.</strong> Hold and drag toward a destination, or use WASD or arrows. Gather gold pearls. Stingers fire automatically at nearby enemies.<br><br><strong>Grow.</strong> Open Reef to plant a filter, then a loom. Filters make plankton. Swim with the moving shoal for bonus genes. Pulse at a turquoise vent for double production. Collect the five stars in order for pearls and bonus genes. Your first trail hatches Nova, a companion who fires alongside you. Each loom takes two plankton from its linked filter to weave a gene. Upgrade or relink to speed up production.<br><br><strong>Adapt.</strong> Spend genes in Evolve. After each mutation, take a side trip to earn a relic or go straight to the trial. Use Field journal to equip a starter relic for your next dive. Follow the gold compass. Pulse clears enemy shots and shields you briefly. Defeat six guardians. Spend opals in the Tide Vault for permanent upgrades. You can refund them anytime.<br><br>R opens Reef, E opens Evolve, Space pulses, Esc pauses. Progress saves on this device when storage is available.",
     back,
     [],
     [button("Got it", back, "primary")],
@@ -103,6 +103,7 @@ function pause() {
     [],
     [
       button("Resume", resumePlay, "primary"),
+      ...(g.detour ? [button("Leave side trip", leaveTrip)] : []),
       button("How to play", () => guide(pause)),
       button("Motion: " + (soft ? "reduced" : "full"), () => {
         soft = !soft
@@ -131,12 +132,12 @@ function hatch(tide, back) {
       (tide
         ? "tide " + tide + ". Your " + profile.blueprint.length + " reef structures carry over.<br><br>" + currents[current(tide)].slice(0,-1)
         : "a new expedition") +
-      ".",
+      ".<br>Starter relic · " + (relics[profile.starter]?.[0] || "None equipped"),
     back,
     options.map(([name, detail], i) =>
       button("<span>" + name + "<small>" + detail + "</small></span>", () => run(false, tide, i + 1), "pick"),
     ),
-    [button("Back", back)],
+    [button("Back", back), galleryButton(() => hatch(tide,back))],
   )
 }
 function journal(back) {
@@ -151,7 +152,8 @@ function journal(back) {
         button("New dive", () => hatch(0, () => journal(back)), "primary"),
       ],
     )
-  const choices = [button("Back", back, "primary"), vaultButton(() => journal(back))]
+  const again = () => journal(back)
+  const choices = [button("Back", back, "primary"), vaultButton(again), galleryButton(again), button("Companions", () => crew(again))]
   if (!active && saved) choices.push(button("New dive", reset))
   if (!active && !saved && profile.wins)
     choices.push(button("Higher tide", () => hatch(profile.highest || 1, () => journal(back))))
@@ -160,9 +162,10 @@ function journal(back) {
     "Completed dives: " +
       profile.wins +
       (profile.fullBest ? " &nbsp; Six-sea best: " + time(profile.fullBest) : "") +
+      (profile.expeditionBest ? "<br>Full expedition best: " + time(profile.expeditionBest) : "") +
       "<br>Star trails: " + profile.stars + " &nbsp; " +
       (starRank() ? "Nova rank " + starRank() + (starRank() < 3 ? " · Next rank at " + [1,3,8][starRank()] : " · Max") : "Finish a trail to hatch Nova") +
-      "<br>First three mutations: " +
+      "<br>Side trips: " + explored() + " / 18 · " + (explored() === 18 ? "Coral crown earned" : "Complete all for Pip’s crown") + "<br>First three mutations: " +
       profile.forms.length +
       " / 27<br>Six-part forms: " + profile.voyages.length + " / 729" +
       (profile.highest
@@ -179,7 +182,8 @@ function journal(back) {
             "<strong>" +
             z[0] +
             "</strong><br>" +
-            (profile.seen.includes(i) ? z[1] + " defeated" : "Guardian undiscovered"),
+            (profile.seen.includes(i) ? z[1] + " defeated" : "Guardian undiscovered") +
+            "<br><small>" + detourNames.map((name,kind) => profile.routes[i] & (1 << kind) ? "<strong>✓ " + name + "</strong>" : name).join(" · ") + "</small>",
         )
         .join("<br><br>") +
       (active
@@ -207,6 +211,7 @@ function siteIcon(kind) {
   return '<img alt="" src="' + siteIcons[kind] + '">'
 }
 function reef(index = -1) {
+  if (g.detour) return
   let nodes = g.nodes
   const list = [],
     chain = document.createElement("div")
@@ -378,6 +383,7 @@ function reef(index = -1) {
   )
 }
 function evolve() {
+  if (g.detour) return
   if (evolved()) {
     menu(
       "Your form",
@@ -434,8 +440,9 @@ function evolve() {
           g.hp = hpMax()
           wave(g, 180, "#ffb4cc")
           tone(392, 0.7, 0.21, 784)
-          notify(zones[g.stage][2])
-          resumePlay()
+          g.route = "chart"
+          save()
+          routeMenu()
         },
         "pick",
         g.genes < cost(),
@@ -509,7 +516,7 @@ function finishStage() {
         g.crafted +
         " genes<br>Star trails: " + (g.trails || 0) + "<br>" +
         g.traits.map((i) => organs.flat()[i][0]).join(" / ") +
-        "<br><br>Six-part forms discovered: " + profile.voyages.length + " / 729",
+        "<br>Side trips this dive: " + (g.trips || 0) + " · Relics found: " + profile.relics.length + "/12<br><br>Six-part forms discovered: " + profile.voyages.length + " / 729",
       home,
       [],
       [button("Higher tide", () => hatch(profile.highest, home), "primary"), vaultButton(home), button("Main menu", home)],
@@ -517,6 +524,7 @@ function finishStage() {
   }
 }
 function target() {
+  if (g.detour) return detourTarget()
   if (!evolved() && g.trail) return trailPoint(g.trail.step)
   if (!evolved() && g.genes >= cost()) return null
   if (!evolved())
@@ -544,7 +552,7 @@ function updateHUD() {
   $("hp").style.width = (g.hp / hpMax()) * 100 + "%"
   $("health").setAttribute("aria-valuenow", Math.ceil(g.hp))
   $("health").setAttribute("aria-valuemax", hpMax())
-  $("cool").style.width = max(0,1 - g.cd / pulseDelay()) * 100 + "%"
+  $("cool").style.width = max(0,1 - g.cd / (g.detour ? 0.8 : pulseDelay())) * 100 + "%"
   $("bossbar").hidden = !g.boss
   if (g.boss) {
     $("bh").style.width = max(0, (g.boss.hp / g.boss.max) * 100) + "%"
@@ -552,8 +560,11 @@ function updateHUD() {
   }
   $("evolve").classList.toggle("primary", can)
   $("reef").classList.toggle("primary", !evolved() && ((!f && g.pearls >= 6) || (!!f && !l && g.pearls >= 8)))
+  $("reef").hidden = $("evolve").hidden = !!g.detour
   let a, b
-  if (!can && !evolved() && (!f || !l)) {
+  if (g.detour) {
+    ;[a,b] = detourHints()
+  } else if (!can && !evolved() && (!f || !l)) {
     let need = f ? 8 : 6,
       name = f ? "loom" : "filter"
     a =
@@ -613,7 +624,7 @@ function updateHUD() {
   }
   $("pulse").classList.toggle(
     "primary",
-    horizonCanPulse() || !!(g.vent && g.cd <= 0 && dist(g, g.vent) < (has(4) ? 269 : 190)) || !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
+    g.detour ? detourReady() : horizonCanPulse() || !!(g.vent && g.cd <= 0 && dist(g, g.vent) < (has(4) ? 269 : 190)) || !!g.ray?.snared || !!(g.boss?.ward?.kind === "counter" && canParry(g.boss)),
   )
   if (g.trail) {
     b = (can ? "Optional stars " : "Follow stars ") + g.trail.step + "/5 · " + Math.ceil(g.trail.time) + "s · " + (starRank() ? "+" + trailYield() + " genes" : "Hatch Nova!")
@@ -687,8 +698,8 @@ addEventListener("keydown", (e) => {
     e.preventDefault()
     pause()
   }
-  if (k === "r") reef()
-  if (k === "e") evolve()
+  if (k === "r" && !g.detour) reef()
+  if (k === "e" && !g.detour) evolve()
   if (k === " ") pulse()
 })
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()))
