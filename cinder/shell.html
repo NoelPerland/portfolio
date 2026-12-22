@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cinderbelt — Orbital mining</title>
+<style>
+@font-face{font-family:Display;src:url(data:font/woff2;base64,HEADING_FONT)}
+@font-face{font-family:UI;src:url(data:font/woff2;base64,UI_FONT)}
+:root{--ink:#090e13;--line:#344047;--paper:#f0f3f2;--rust:#ff9557;--mute:#a3b4be;--aqua:#85dfde;--plate:#10181f}
+*{box-sizing:border-box}
+body{margin:0;display:grid;grid-template-columns:1fr clamp(330px,26vw,425px);height:100dvh;background:var(--ink);color:var(--paper);font:16px/1.35 UI,Arial,sans-serif;overflow:hidden;user-select:none}
+button{color:inherit;background:transparent;cursor:pointer;border:none;font:inherit;min-height:44px;touch-action:manipulation}
+button:hover:enabled,button:focus-visible{color:var(--rust);background:#ff935511}
+button:disabled{cursor:default}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--aqua);outline-offset:-3px}
+main{position:relative;min-width:0;min-height:0;isolation:isolate;background:black}
+#sky,canvas{position:absolute;inset:0;width:100%;height:100%}
+#sky{background:linear-gradient(#03080ee6,transparent 26%,transparent 73%,#03080ee6),url(data:image/webp;base64,ORBIT_IMG) left center/cover;z-index:-1}
+canvas{touch-action:none;cursor:crosshair}
+header,footer{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:4%}footer{bottom:4%;gap:16px}
+h1,h2,h3,p{margin:0}h1,h2,.big,.price,.action{font:normal 28px/1 Display,Impact,sans-serif;text-transform:uppercase;letter-spacing:.025em}
+h1{font-size:clamp(26px,3vw,54px);transform:skewX(-9deg);display:flex;gap:12px;align-items:center}
+h1:before{content:"";width:.82em;height:.69em;transform:skewX(-14deg);background:repeating-linear-gradient(90deg,var(--rust) 0 23%,transparent 23% 36%)}
+small,.kicker,nav button{font:12px/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+.actions{display:flex;pointer-events:auto;gap:8px}
+.actions button{width:44px;display:grid;place-items:center;background:#0910189c;border:1px solid var(--line);font-size:22px}
+svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+#sector{width:min(360px,53%)}#sector .big{margin:4px 0 12px;font-size:clamp(23px,2.4vw,36px)}
+.line{display:flex;justify-content:space-between;align-items:center}
+.track{height:5px;background:var(--line)}
+.track i{display:block;height:100%;background:var(--rust);transform-origin:left;transform:scaleX(0)}
+.action{font-size:20px;letter-spacing:.045em;min-height:52px;padding:12px 24px;color:var(--ink);background:var(--rust);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);pointer-events:auto}
+.action:hover:enabled,.action:focus-visible{background:var(--paper);color:var(--ink)}
+.action:disabled{background:var(--line);color:var(--paper)}
+#hint{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;padding:6px 12px;color:#ffe1c3;background:#080e15db;width:max-content;max-width:92%;font-size:16px}
+#hint:empty{display:none}
+aside{min-height:0;overflow-y:auto;scrollbar-width:thin;background:linear-gradient(150deg,#1c292f,var(--ink) 35%);padding:clamp(16px,2vw,32px);border-left:1px solid var(--line)}
+#balance{display:flex;justify-content:space-between;margin-bottom:24px}
+#credits{font-size:40px;color:var(--rust)}#cores{color:var(--aqua)}
+#balance div:last-child{text-align:right}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav button{flex:1}
+nav [aria-pressed=true]{color:var(--paper);border-bottom:2px solid var(--rust)}
+.upgrade{width:100%;display:grid;grid-template-columns:36px 1fr auto;align-items:center;text-align:left;gap:12px;border-bottom:1px solid var(--line);padding:18px 0}
+.upgrade svg{color:var(--aqua);width:32px;height:32px}
+.upgrade span{font-size:17px;font-weight:bold}
+.upgrade em{font-size:13px;font-weight:400;display:block;font-style:normal;color:var(--mute);margin-top:4px}
+.upgrade small{font-size:11px;letter-spacing:0}
+.price{font-size:19px;color:var(--rust);text-align:right}
+:disabled .price{color:var(--mute)}
+#readout{color:var(--mute);padding:16px 0;font-size:14px;line-height:1.7}
+#return{width:100%}#cruiseRow{font-size:15px;color:var(--aqua);padding-bottom:12px}input{accent-color:var(--rust);width:18px;height:18px;vertical-align:middle}
+dialog{background:var(--plate);color:var(--paper);border:1px solid var(--line);padding:28px;width:min(92vw,460px)}
+dialog::backdrop{background:#010509cc}
+dialog p{margin:16px 0;line-height:1.5;color:#cbd5da}
+dialog button{display:block;width:100%;margin-top:8px;border:1px solid var(--line)}
+@media(max-width:850px) and (orientation:portrait){
+body{grid-template-columns:1fr;grid-template-rows:58% 42%}
+aside{border-left:0;border-top:1px solid var(--line);padding:0 16px}
+#rack{position:sticky;top:0;background:var(--plate);margin:0 -16px;padding:0 16px;z-index:1}
+#balance{margin:0;position:absolute;left:16px;top:8px;gap:14px}
+#credits,#cores{font-size:clamp(16px,5vw,22px)}#balance small{font-size:10px}
+nav{justify-content:end;height:60px;align-items:center;gap:2px}nav button{flex:none;padding:4px;font-size:11px;letter-spacing:0}
+.upgrade{padding:10px 0}#hint{font-size:14px;bottom:18%}
+footer{bottom:3%}header{top:2%}.action{font-size:17px;padding:8px 14px;min-height:44px}
+#sector .big{font-size:20px;margin:2px 0 6px}
+.actions{gap:4px}small{font-size:10px}
+}
+@media(max-width:365px){#balance{gap:6px;left:8px}nav button{font-size:10px}#rack{padding:0 6px}}
+@media(orientation:landscape) and (max-width:940px){
+body{grid-template-columns:1fr 285px}aside{padding:12px}#balance{margin-bottom:6px}.upgrade{padding:10px 0;gap:6px}
+#sector .big{font-size:18px;margin:4px 0}.action{padding:8px 12px;font-size:16px}
+#hint{font-size:13px;bottom:22%}header{top:2%}.actions{gap:0}h1{font-size:21px}
+}
+</style></head>
+<body>
+<main><div id="sky"></div><canvas tabindex="0" aria-label="Mining field. Select a rock or use arrow keys to aim. Space activates overdrive."></canvas>
+<header><h1>Cinderbelt</h1><div class="actions"><button id="sound" aria-label="Enable sound"></button><button id="help" aria-label="Flight manual">?</button><button id="pause" aria-label="Pause">Ⅱ</button></div></header>
+<div id="hint" role="status"></div>
+<footer><div id="sector"><div class="line"><small id="number"></small><small id="quota"></small></div><div class="big" id="location"></div><div class="track"><i id="progress"></i></div></div><button id="boost" class="action"></button></footer>
+</main>
+<aside><div id="rack"><div id="balance"><div><small>Credits</small><div class="big" id="credits">0</div></div><div><small>Cores</small><div class="big" id="cores">0</div></div></div>
+<nav><button id="yard">Shipyard</button><button id="lab">Foundry</button></nav></div>
+<div id="shop"></div><div id="readout"></div><label id="cruiseRow"><input type="checkbox" id="cruise"> <span id="cruiseLabel"></span></label><button id="return" class="action" hidden>Reforge</button></aside>
+<dialog><h2></h2><p></p><section></section></dialog>
+<script>
+"use strict"
+SCRIPT_CODE
+</script><!-- OFL_LICENSE --></body></html>

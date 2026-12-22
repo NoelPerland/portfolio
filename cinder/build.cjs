@@ -1,0 +1,7 @@
+const fs=require('node:fs'),path=require('node:path')
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8').replaceAll('\r\n','\n')
+const data=f=>fs.readFileSync(path.join(__dirname,f)).toString('base64')
+const game=['economy','rocks','ships','pilot','render'].map(f=>read(f+'.js')).join('\n')
+new Function(game)
+const html=read('shell.html').replace('SCRIPT_CODE',()=>game).replace('ORBIT_IMG',data('orbit.webp')).replace('HEADING_FONT',data('display.woff2')).replace('UI_FONT',data('../bloom/assets/barlow.woff2')).replace('OFL_LICENSE',()=>read('../bloom/assets/barlow-OFL.txt'))
+fs.writeFileSync(path.join(__dirname,'../public/cinderbelt.html'),html)
